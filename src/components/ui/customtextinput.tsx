@@ -70,32 +70,28 @@ const CustomTextInput: React.FC<CustomTextInputProps> = ({
 }) => {
   const [hide, setHide] = useState<boolean>(true);
 
-  const resolvedType =
-    type === "password" ? (hide ? "password" : "text") : type;
+  const resolvedType = type === "password" ? (hide ? "password" : "text") : type;
 
   return (
-    <div
-      className={cn("flex flex-col w-full", className, disabled && "opacity-50")}
-    >
+    <div className={cn("flex w-full flex-col", className, disabled && "opacity-50")}>
       {label && (
         <label
           htmlFor={id}
           className={cn(
-            "block text-start text-[13px] font-medium text-[#17141D] mb-1.5",
-            labelClassName
+            "mb-1.5 block text-start text-[13px] font-medium text-[#17141D]",
+            labelClassName,
           )}
         >
           {label}
-          {showStar && <span className="text-red-600 ml-0.5">*</span>}
+          {showStar && <span className="ml-0.5 text-red-600">*</span>}
         </label>
       )}
 
       <div
         className={cn(
-          "flex items-center border rounded-[10px] border-[#D1D5DB] bg-white overflow-hidden relative transition-colors focus-within:border-[#482C7A] focus-within:ring-1 focus-within:ring-[#482C7A]",
-          error &&
-            "border-red-500 focus-within:border-red-500 focus-within:ring-red-500",
-          inputClassName
+          "relative flex items-center overflow-hidden rounded-[10px] border border-[#D1D5DB] bg-white transition-colors focus-within:border-[#482C7A] focus-within:ring-1 focus-within:ring-[#482C7A]",
+          error && "border-red-500 focus-within:border-red-500 focus-within:ring-red-500",
+          inputClassName,
         )}
       >
         {LeftIcon && <div className="pl-3.5 text-gray-400">{LeftIcon}</div>}
@@ -104,10 +100,10 @@ const CustomTextInput: React.FC<CustomTextInputProps> = ({
           id={id}
           name={name ?? id}
           className={cn(
-            "px-4 flex-1 w-full h-[46px] text-sm text-[#111827] placeholder:text-[#716B82] focus:outline-none bg-transparent disabled:cursor-not-allowed",
+            "h-[46px] w-full flex-1 bg-transparent px-4 text-sm text-[#111827] placeholder:text-[#716B82] focus:outline-none disabled:cursor-not-allowed",
             textColor,
             placeholderColor,
-            type === "date" && "date-input"
+            type === "date" && "date-input",
           )}
           type={resolvedType}
           placeholder={placeholder}
@@ -130,12 +126,12 @@ const CustomTextInput: React.FC<CustomTextInputProps> = ({
             {isEmailInput && (
               <>
                 {verified ? (
-                  <IoMdCheckmarkCircle className="mr-3.5 text-green-500 w-5 h-5 pointer-events-none shrink-0" />
+                  <IoMdCheckmarkCircle className="pointer-events-none mr-3.5 h-5 w-5 shrink-0 text-green-500" />
                 ) : (
                   <button
                     type="button"
                     onClick={onEmailVerifyClick}
-                    className="mr-3.5 text-[#482C7A] underline text-xs font-medium cursor-pointer shrink-0"
+                    className="mr-3.5 shrink-0 cursor-pointer text-xs font-medium text-[#482C7A] underline"
                   >
                     Verify
                   </button>
@@ -147,11 +143,9 @@ const CustomTextInput: React.FC<CustomTextInputProps> = ({
               <button
                 type="button"
                 className={cn(
-                  "px-4 h-[46px] flex items-center justify-center bg-gray-100 text-xs font-medium transition-colors shrink-0",
-                  verified
-                    ? "text-green-600"
-                    : "text-red-600 hover:text-red-700",
-                  isVerifing && "text-gray-400 cursor-wait"
+                  "flex h-[46px] shrink-0 items-center justify-center bg-gray-100 px-4 text-xs font-medium transition-colors",
+                  verified ? "text-green-600" : "text-red-600 hover:text-red-700",
+                  isVerifing && "cursor-wait text-gray-400",
                 )}
                 onClick={verifyButtonHandler}
                 disabled={disabled || isVerifing}
@@ -164,7 +158,7 @@ const CustomTextInput: React.FC<CustomTextInputProps> = ({
               <button
                 type="button"
                 aria-label={hide ? "Show password" : "Hide password"}
-                className="px-3.5 text-[#6B7280] hover:text-[#111827] transition-colors cursor-pointer shrink-0"
+                className="shrink-0 cursor-pointer px-3.5 text-[#6B7280] transition-colors hover:text-[#111827]"
                 onClick={() => setHide((prev) => !prev)}
                 disabled={disabled}
               >
@@ -175,9 +169,7 @@ const CustomTextInput: React.FC<CustomTextInputProps> = ({
         )}
       </div>
 
-      {error && (
-        <p className="text-red-600 text-xs mt-1.5 font-medium">{error}</p>
-      )}
+      {error && <p className="mt-1.5 text-xs font-medium text-red-600">{error}</p>}
     </div>
   );
 };

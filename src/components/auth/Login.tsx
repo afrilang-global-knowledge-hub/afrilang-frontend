@@ -6,11 +6,9 @@ import LoginForm from "@/components/auth/LoginForm";
 
 const AdminLoginPage: React.FC = () => {
   return (
-    <main className="min-h-screen w-full bg-white flex flex-col lg:flex-row">
-   
+    <main className="flex min-h-screen w-full flex-col bg-white lg:flex-row">
       <LeftBanner />
 
-     
       <LoginForm />
     </main>
   );

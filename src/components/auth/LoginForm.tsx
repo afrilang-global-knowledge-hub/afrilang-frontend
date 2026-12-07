@@ -101,7 +101,6 @@ const LoginForm: React.FC = () => {
 
     setIsSubmitting(true);
     try {
-    
       console.log("Submitting admin login:", formData);
     } finally {
       setIsSubmitting(false);
@@ -109,17 +108,15 @@ const LoginForm: React.FC = () => {
   };
 
   return (
-    <section className="w-full lg:w-1/2 min-h-screen bg-white flex flex-col justify-between items-center px-6 sm:px-12 py-12">
-     
+    <section className="flex min-h-screen w-full flex-col items-center justify-between bg-white px-6 py-12 sm:px-12 lg:w-1/2">
       <div className="hidden lg:block" />
 
       <div className="w-full max-w-[440px]">
-       
         <div className="mb-8">
-          <p className="text-[11px] font-inter tracking-[0.08em] uppercase text-[#1E152E] mb-2">
+          <p className="mb-2 font-inter text-[11px] tracking-[0.08em] text-[#1E152E] uppercase">
             ADMINISTRATION PORTAL
           </p>
-          <h1 className="font-serif text-[34px] sm:text-[38px] font-bold text-[#1E152E] leading-tight mb-2">
+          <h1 className="mb-2 font-fraunces text-[34px] leading-tight text-[#1E152E] sm:text-[38px]">
             Welcome back
           </h1>
           <p className="text-sm text-[#17130F]">
@@ -127,7 +124,6 @@ const LoginForm: React.FC = () => {
           </p>
         </div>
 
-      
         <form onSubmit={handleSubmit} className="space-y-5" noValidate>
           <CustomTextInput
             id="email"
@@ -160,12 +156,9 @@ const LoginForm: React.FC = () => {
               placeholderColor="placeholder:text-[#716B82]"
             />
 
-          
             {formData.password.length > 0 && (
               <div className="mt-2.5 space-y-1.5">
-                <p className="text-[11px] text-[#6B7280]">
-                  Your password must include
-                </p>
+                <p className="text-[11px] text-[#6B7280]">Your password must include</p>
                 <ul className="space-y-1">
                   {passwordRequirements.map((req) => (
                     <li
@@ -174,12 +167,12 @@ const LoginForm: React.FC = () => {
                         req.met ? "text-[#16623D]" : "text-[#6B7280]"
                       }`}
                     >
-                    {req.met ? (
-                        <span className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#16623D] text-white shrink-0">
+                      {req.met ? (
+                        <span className="inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full bg-[#16623D] text-white">
                           <FaCheck className="h-2.5 w-2.5 stroke-[3]" />
                         </span>
                       ) : (
-                        <span className="h-3.5 w-3.5 rounded-full border border-[#D1D5DB] shrink-0" />
+                        <span className="h-3.5 w-3.5 shrink-0 rounded-full border border-[#D1D5DB]" />
                       )}
                       <span>{req.label}</span>
                     </li>
@@ -189,11 +182,10 @@ const LoginForm: React.FC = () => {
             )}
           </div>
 
-         
           <div className="flex items-center justify-between pt-0.5">
             <label
               htmlFor="rememberMe"
-              className="inline-flex items-center gap-2 cursor-pointer select-none"
+              className="inline-flex cursor-pointer items-center gap-2 select-none"
             >
               <input
                 id="rememberMe"
@@ -202,11 +194,9 @@ const LoginForm: React.FC = () => {
                 checked={formData.rememberMe}
                 onChange={handleChange}
                 disabled={isSubmitting}
-                className="w-4 h-4 rounded border-gray-300 accent-[#4F3480] text-[#482C7A] focus:ring-[#482C7A] cursor-pointer"
+                className="h-4 w-4 cursor-pointer rounded border-gray-300 text-[#482C7A] accent-[#4F3480] focus:ring-[#482C7A]"
               />
-              <span className="text-xs font-medium text-[#17130F]">
-                Remember me
-              </span>
+              <span className="text-xs font-medium text-[#17130F]">Remember me</span>
             </label>
 
             <Link
@@ -221,7 +211,7 @@ const LoginForm: React.FC = () => {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full h-[48px] mt-2 rounded-[10px] bg-[#4F3480] hover:bg-[#3b2366] active:scale-[0.99] text-white text-sm font-semibold transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+            className="mt-2 h-[48px] w-full cursor-pointer rounded-[10px] bg-[#4F3480] text-sm font-semibold text-white transition-all duration-200 hover:bg-[#3b2366] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isSubmitting ? "Signing in..." : "Sign in"}
           </button>
@@ -229,8 +219,8 @@ const LoginForm: React.FC = () => {
       </div>
 
       {/* Bottom Security Badge */}
-      <div className="flex items-center gap-2 text-xs text-[#77716B] mt-10">
-        <span className="w-1.5 h-1.5 rounded-full bg-[#4F3480]" />
+      <div className="mt-10 flex items-center gap-2 text-xs text-[#77716B]">
+        <span className="h-1.5 w-1.5 rounded-full bg-[#4F3480]" />
         <span>Secure admin access</span>
       </div>
     </section>

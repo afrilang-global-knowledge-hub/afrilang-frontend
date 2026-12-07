@@ -3,26 +3,24 @@ import Image from "next/image";
 
 const LeftBanner: React.FC = () => {
   return (
-    <section className="hidden lg:flex lg:w-1/2 p-6 bg-white">
-      <div className="relative w-full h-full min-h-[calc(100vh-3rem)] rounded-[24px] overflow-hidden flex flex-col justify-end items-center pb-12 px-8">
-       
+    <section className="hidden bg-white p-6 lg:flex lg:w-1/2">
+      <div className="relative flex h-full min-h-[calc(100vh-3rem)] w-full flex-col items-center justify-end overflow-hidden rounded-[24px] px-8 pb-12">
         <Image
           src="/auth/purple.svg"
           alt="Afrilang background"
           fill
           priority
-          className="object-cover object-center z-0"
+          className="z-0 object-cover object-center"
         />
 
-       
-        <div className="relative z-10 w-full max-w-[340px] flex justify-center">
+        <div className="relative z-10 flex w-full max-w-[340px] justify-center">
           <Image
             src="/auth/afrilang-logo.svg"
             alt="Afrilang logo"
             width={340}
             height={140}
             priority
-            className="w-full h-auto object-contain"
+            className="h-auto w-full object-contain"
           />
         </div>
       </div>

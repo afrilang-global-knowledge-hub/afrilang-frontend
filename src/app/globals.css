@@ -16,6 +16,7 @@
   --font-space-grotesk: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
   --font-playfair: "Playfair Display", ui-serif, Georgia, serif;
   --font-jetbrains: "JetBrains Mono", ui-monospace, monospace;
+  --font-fraunces: "Fraunces", ui-serif, Georgia, serif;
 
   /* Brand tokens: change these once, use everywhere (bg-brand, text-brand, ...) */
   --color-brand: #2563eb;

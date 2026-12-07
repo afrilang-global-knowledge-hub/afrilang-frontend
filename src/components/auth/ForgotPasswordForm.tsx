@@ -58,19 +58,19 @@ const ForgotPasswordForm: React.FC = () => {
   };
 
   return (
-    <section className="w-full lg:w-1/2 min-h-screen bg-white flex flex-col justify-center items-center px-6 sm:px-12 py-12">
+    <section className="flex min-h-screen w-full flex-col items-center justify-center bg-white px-6 py-12 sm:px-12 lg:w-1/2">
       <div className="hidden lg:block" />
 
       <div className="w-full max-w-[440px]">
         <div className="mb-8">
-          <p className="text-[11px] font-inter tracking-[0.08em] uppercase text-[#1E152E] mb-2">
-          Account recovery
+          <p className="mb-2 font-inter text-[11px] tracking-[0.08em] text-[#1E152E] uppercase">
+            Account recovery
           </p>
-          <h1 className="font-serif text-[34px] sm:text-[38px] font-bold text-[#1E152E] leading-tight mb-2">
-          Forgot password?
+          <h1 className="mb-2 font-fraunces text-[34px] leading-tight text-[#1E152E] sm:text-[38px]">
+            Forgot password?
           </h1>
           <p className="text-sm text-[#17130F]">
-          Enter your admin email and we’ll send you a secure reset link.
+            Enter your admin email and we’ll send you a secure reset link.
           </p>
         </div>
 
@@ -93,20 +93,20 @@ const ForgotPasswordForm: React.FC = () => {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full h-[48px] mt-2 rounded-[10px] bg-[#4F3480] hover:bg-[#3b2366] active:scale-[0.99] text-white text-sm font-semibold transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+            className="mt-2 h-[48px] w-full cursor-pointer rounded-[10px] bg-[#4F3480] text-sm font-semibold text-white transition-all duration-200 hover:bg-[#3b2366] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isSubmitting ? "Sending reset link..." : "Send reset link"}
           </button>
         </form>
       </div>
 
-      <div className="flex items-center gap-1 font-inter font-bold text-[11px] text-[#4F3480] mt-10">
-  <IoMdArrowBack className="h-4 w-4 shrink-0" />
-  <span>Back to sign in</span>
-</div>
+      <div className="mt-10 flex items-center gap-1 font-inter text-[11px] font-bold text-[#4F3480]">
+        <IoMdArrowBack className="h-4 w-4 shrink-0" />
+        <span>Back to sign in</span>
+      </div>
 
-      <div className="flex items-center gap-2 text-xs text-[#77716B] mt-10">
-        <span className="w-1.5 h-1.5 rounded-full bg-[#4F3480]" />
+      <div className="mt-10 flex items-center gap-2 text-xs text-[#77716B]">
+        <span className="h-1.5 w-1.5 rounded-full bg-[#4F3480]" />
         <span>Secure admin access</span>
       </div>
     </section>
