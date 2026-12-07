@@ -1,0 +1,235 @@
+"use client";
+
+import React, { useMemo, useState } from "react";
+import CustomTextInput from "../ui/customtextinput";
+import { IoMdArrowBack } from "react-icons/io";
+import { FaCheck } from "react-icons/fa6";
+
+interface ResetPasswordFormState {
+  newPassword: string;
+  confirmPassword: string;
+}
+
+interface ResetPasswordFormErrors {
+  newPassword?: string;
+  confirmPassword?: string;
+}
+
+interface PasswordRequirement {
+  id: string;
+  label: string;
+  met: boolean;
+}
+
+interface ResetPasswordFormProps {
+  email?: string;
+  resetLinkSent?: boolean;
+  onPasswordUpdated?: (email: string) => void;
+  onBackToSignIn?: () => void;
+}
+
+const ResetPasswordForm: React.FC<ResetPasswordFormProps> = ({
+  email = "",
+  resetLinkSent = true,
+  onPasswordUpdated,
+  onBackToSignIn,
+}) => {
+  const [formData, setFormData] = useState<ResetPasswordFormState>({
+    newPassword: "",
+    confirmPassword: "",
+  });
+
+  const [errors, setErrors] = useState<ResetPasswordFormErrors>({});
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+
+  const passwordRequirements = useMemo<PasswordRequirement[]>(
+    () => [
+      {
+        id: "length",
+        label: "At least 8 characters",
+        met: formData.newPassword.length >= 8,
+      },
+      {
+        id: "uppercase",
+        label: "One uppercase letter",
+        met: /[A-Z]/.test(formData.newPassword),
+      },
+      {
+        id: "lowercase",
+        label: "One lowercase letter",
+        met: /[a-z]/.test(formData.newPassword),
+      },
+      {
+        id: "number",
+        label: "One number",
+        met: /[0-9]/.test(formData.newPassword),
+      },
+      {
+        id: "special",
+        label: "One special character (!@#$...)",
+        met: /[^A-Za-z0-9]/.test(formData.newPassword),
+      },
+    ],
+    [formData.newPassword],
+  );
+
+  const isPasswordValid = passwordRequirements.every((req) => req.met);
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+
+    if (errors[name as keyof ResetPasswordFormErrors]) {
+      setErrors((prev) => ({ ...prev, [name]: undefined }));
+    }
+  };
+
+  const validate = (): boolean => {
+    const newErrors: ResetPasswordFormErrors = {};
+
+    if (!formData.newPassword) {
+      newErrors.newPassword = "New password is required";
+    } else if (!isPasswordValid) {
+      newErrors.newPassword = "Password does not meet all requirements";
+    }
+
+    if (!formData.confirmPassword) {
+      newErrors.confirmPassword = "Please confirm your password";
+    } else if (formData.confirmPassword !== formData.newPassword) {
+      newErrors.confirmPassword = "Passwords do not match";
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!validate()) return;
+
+    setIsSubmitting(true);
+    try {
+      // TODO: Connect reset-password API call
+      console.log("Updating password for:", email);
+      onPasswordUpdated?.(email);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <section className="flex min-h-screen w-full flex-col items-center justify-center bg-white px-6 py-12 sm:px-12 lg:w-1/2">
+      <div className="hidden lg:block" />
+
+      <div className="w-full max-w-[440px]">
+        <div className="mb-6">
+          <p className="mb-2 font-inter text-[11px] tracking-[0.08em] text-[#1E152E] uppercase">
+            Account recovery
+          </p>
+          <h1 className="mb-2 font-fraunces text-[34px] leading-tight text-[#1E152E] sm:text-[38px]">
+            Create new password
+          </h1>
+          <p className="text-sm text-[#17130F]">
+            Choose a strong password you haven’t used before.
+          </p>
+        </div>
+
+        {resetLinkSent && email && (
+          <div className="mb-5 rounded-[8px] border border-[#F3E8D8] bg-[#FDF9F3] px-4 py-3 text-xs text-[#4F3480]">
+            A reset link has been sent to {email}.
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+          <div>
+            <CustomTextInput
+              id="newPassword"
+              name="newPassword"
+              type="password"
+              label="New password"
+              placeholder="At least 8 characters"
+              value={formData.newPassword}
+              onChange={handleChange}
+              error={errors.newPassword}
+              disabled={isSubmitting}
+              labelClassName="text-[#17141D]"
+              textColor="text-[#111827]"
+              placeholderColor="placeholder:text-[#716B82]"
+            />
+
+            {formData.newPassword.length > 0 && (
+              <div className="mt-2.5 space-y-1.5">
+                <p className="text-[11px] text-[#6B7280]">
+                  Your password must include
+                </p>
+                <ul className="space-y-1">
+                  {passwordRequirements.map((req) => (
+                    <li
+                      key={req.id}
+                      className={`flex items-center gap-2 text-xs transition-colors ${
+                        req.met ? "text-[#16623D]" : "text-[#6B7280]"
+                      }`}
+                    >
+                      {req.met ? (
+                        <span className="inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full bg-[#16623D] text-white">
+                          <FaCheck className="h-2.5 w-2.5 stroke-[3]" />
+                        </span>
+                      ) : (
+                        <span className="h-3.5 w-3.5 shrink-0 rounded-full border border-[#D1D5DB]" />
+                      )}
+                      <span>{req.label}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+
+          <CustomTextInput
+            id="confirmPassword"
+            name="confirmPassword"
+            type="password"
+            label="Password"
+            placeholder="Enter password"
+            value={formData.confirmPassword}
+            onChange={handleChange}
+            error={errors.confirmPassword}
+            disabled={isSubmitting}
+            labelClassName="text-[#17141D]"
+            textColor="text-[#111827]"
+            placeholderColor="placeholder:text-[#716B82]"
+          />
+
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="mt-2 h-[48px] w-full cursor-pointer rounded-[10px] bg-[#4F3480] text-sm font-semibold text-white transition-all duration-200 hover:bg-[#3b2366] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isSubmitting ? "Resetting password..." : "Reset password"}
+          </button>
+        </form>
+
+        <div className="mt-6 flex justify-center">
+          <button
+            type="button"
+            onClick={onBackToSignIn}
+            className="flex cursor-pointer items-center gap-1.5 font-inter text-xs font-semibold text-[#4F3480] hover:underline"
+          >
+            <IoMdArrowBack className="h-4 w-4 shrink-0" />
+            <span>Back to sign in</span>
+          </button>
+        </div>
+
+        <div className="mt-4 flex items-center justify-center gap-2 text-xs text-[#77716B]">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#4F3480]" />
+          <span>Secure admin access</span>
+        </div>
+      </div>
+    </section>
+  );
+};
+
+export default ResetPasswordForm;
