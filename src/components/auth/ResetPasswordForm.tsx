@@ -162,9 +162,7 @@ const ResetPasswordForm: React.FC<ResetPasswordFormProps> = ({
 
             {formData.newPassword.length > 0 && (
               <div className="mt-2.5 space-y-1.5">
-                <p className="text-[11px] text-[#6B7280]">
-                  Your password must include
-                </p>
+                <p className="text-[11px] text-[#6B7280]">Your password must include</p>
                 <ul className="space-y-1">
                   {passwordRequirements.map((req) => (
                     <li
