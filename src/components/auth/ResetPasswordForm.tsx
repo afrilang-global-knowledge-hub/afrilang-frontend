@@ -1,9 +1,17 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useMutation } from "@tanstack/react-query";
+import { toast } from "sonner";
 import CustomTextInput from "../ui/customtextinput";
 import { IoMdArrowBack } from "react-icons/io";
 import { FaCheck } from "react-icons/fa6";
+import {
+  adminResetPassword,
+  AdminResetPasswordDTO,
+  AdminResetPasswordResponse,
+} from "../../../api/auth";
 
 interface ResetPasswordFormState {
   newPassword: string;
@@ -22,6 +30,7 @@ interface PasswordRequirement {
 }
 
 interface ResetPasswordFormProps {
+  token?: string;
   email?: string;
   resetLinkSent?: boolean;
   onPasswordUpdated?: (email: string) => void;
@@ -29,18 +38,56 @@ interface ResetPasswordFormProps {
 }
 
 const ResetPasswordForm: React.FC<ResetPasswordFormProps> = ({
-  email = "",
-  resetLinkSent = true,
+  token: propToken,
+  email: propEmail = "",
+  resetLinkSent: propResetLinkSent,
   onPasswordUpdated,
   onBackToSignIn,
 }) => {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const token = propToken || searchParams.get("token") || "";
+  const email = propEmail || searchParams.get("email") || "";
+  const resetLinkSent =
+    propResetLinkSent ?? (searchParams.get("sent") === "1" || Boolean(email));
+
   const [formData, setFormData] = useState<ResetPasswordFormState>({
     newPassword: "",
     confirmPassword: "",
   });
 
   const [errors, setErrors] = useState<ResetPasswordFormErrors>({});
-  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+
+  const resetPasswordMutation = useMutation<
+    AdminResetPasswordResponse,
+    Error,
+    AdminResetPasswordDTO
+  >({
+    mutationFn: (payload) => adminResetPassword(payload),
+    onSuccess: (response) => {
+      const message =
+        response.data?.message ||
+        response.message ||
+        "Your password has been updated. You can now sign in.";
+      toast.success(message);
+
+      if (onPasswordUpdated) {
+        onPasswordUpdated(email);
+      } else {
+        const params = new URLSearchParams({ reset: "1" });
+        if (email) params.set("email", email);
+        router.push(`/auth/login?${params.toString()}`);
+      }
+    },
+    onError: (error) => {
+      toast.error(
+        error.message || "Unable to reset password. Link may be invalid or expired.",
+      );
+    },
+  });
+
+  const isSubmitting = resetPasswordMutation.isPending;
 
   const passwordRequirements = useMemo<PasswordRequirement[]>(
     () => [
@@ -110,13 +157,22 @@ const ResetPasswordForm: React.FC<ResetPasswordFormProps> = ({
     e.preventDefault();
     if (!validate()) return;
 
-    setIsSubmitting(true);
-    try {
-      // TODO: Connect reset-password API call
-      console.log("Updating password for:", email);
-      onPasswordUpdated?.(email);
-    } finally {
-      setIsSubmitting(false);
+    if (!token) {
+      toast.error("Missing reset token. Please use the reset link sent to your email.");
+      return;
+    }
+
+    resetPasswordMutation.mutate({
+      token,
+      newPassword: formData.newPassword,
+    });
+  };
+
+  const handleBack = () => {
+    if (onBackToSignIn) {
+      onBackToSignIn();
+    } else {
+      router.push("/auth/login");
     }
   };
 
@@ -213,8 +269,9 @@ const ResetPasswordForm: React.FC<ResetPasswordFormProps> = ({
         <div className="mt-6 flex justify-center">
           <button
             type="button"
-            onClick={onBackToSignIn}
-            className="flex cursor-pointer items-center gap-1.5 font-inter text-xs font-semibold text-[#4F3480] hover:underline"
+            onClick={handleBack}
+            disabled={isSubmitting}
+            className="flex cursor-pointer items-center gap-1.5 font-inter text-xs font-semibold text-[#4F3480] hover:underline disabled:cursor-not-allowed disabled:opacity-60"
           >
             <IoMdArrowBack className="h-4 w-4 shrink-0" />
             <span>Back to sign in</span>
@@ -231,3 +288,4 @@ const ResetPasswordForm: React.FC<ResetPasswordFormProps> = ({
 };
 
 export default ResetPasswordForm;
+// rrrr

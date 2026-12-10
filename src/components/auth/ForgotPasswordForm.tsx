@@ -1,8 +1,16 @@
 "use client";
 
 import React, { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useMutation } from "@tanstack/react-query";
+import { toast } from "sonner";
 import CustomTextInput from "../ui/customtextinput";
 import { IoMdArrowBack } from "react-icons/io";
+import {
+  adminForgotPassword,
+  AdminForgotPasswordDTO,
+  AdminForgotPasswordResponse,
+} from "../../../api/auth";
 
 interface ForgotPasswordFormState {
   email: string;
@@ -12,13 +20,50 @@ interface ForgotPasswordFormErrors {
   email?: string;
 }
 
-const ForgotPasswordForm: React.FC = () => {
+interface ForgotPasswordFormProps {
+  onSuccess?: (email: string) => void;
+  onBackToSignIn?: () => void;
+}
+
+const ForgotPasswordForm: React.FC<ForgotPasswordFormProps> = ({
+  onSuccess,
+  onBackToSignIn,
+}) => {
+  const router = useRouter();
+
   const [formData, setFormData] = useState<ForgotPasswordFormState>({
     email: "",
   });
 
   const [errors, setErrors] = useState<ForgotPasswordFormErrors>({});
-  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+
+  const forgotPasswordMutation = useMutation<
+    AdminForgotPasswordResponse,
+    Error,
+    AdminForgotPasswordDTO
+  >({
+    mutationFn: (payload) => adminForgotPassword(payload),
+    onSuccess: (response, variables) => {
+      const message =
+        response.data?.message ||
+        response.message ||
+        `A reset link has been sent to ${variables.email}.`;
+      toast.success(message);
+
+      if (onSuccess) {
+        onSuccess(variables.email);
+      } else {
+        router.push(
+          `/auth/reset-password?email=${encodeURIComponent(variables.email)}&sent=1`,
+        );
+      }
+    },
+    onError: (error) => {
+      toast.error(error.message || "Unable to send password reset link.");
+    },
+  });
+
+  const isSubmitting = forgotPasswordMutation.isPending;
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -48,17 +93,21 @@ const ForgotPasswordForm: React.FC = () => {
     e.preventDefault();
     if (!validate()) return;
 
-    setIsSubmitting(true);
-    try {
-      // TODO: Connect forgot-password handler
-      console.log("Submitting forgot password request:", formData);
-    } finally {
-      setIsSubmitting(false);
+    forgotPasswordMutation.mutate({
+      email: formData.email.trim(),
+    });
+  };
+
+  const handleBack = () => {
+    if (onBackToSignIn) {
+      onBackToSignIn();
+    } else {
+      router.push("/auth/login");
     }
   };
 
   return (
-    <section className="flex min-h-screen w-full flex-col items-center justify-center bg-white px-6 py-12 sm:px-12 lg:w-1/2">
+    <section className="flex min-h-screen w-full flex-col items-center justify-between bg-white px-6 py-12 sm:px-12 lg:w-1/2">
       <div className="hidden lg:block" />
 
       <div className="w-full max-w-[440px]">
@@ -86,7 +135,7 @@ const ForgotPasswordForm: React.FC = () => {
             error={errors.email}
             disabled={isSubmitting}
             labelClassName="text-[#17141D]"
-            textColor="text-gray-100"
+            textColor="text-[#111827]"
             placeholderColor="placeholder:text-[#716B82]"
           />
 
@@ -100,10 +149,15 @@ const ForgotPasswordForm: React.FC = () => {
         </form>
       </div>
 
-      <div className="mt-10 flex items-center gap-1 font-inter text-[11px] font-bold text-[#4F3480]">
+      <button
+        type="button"
+        onClick={handleBack}
+        disabled={isSubmitting}
+        className="mt-10 flex cursor-pointer items-center gap-1 font-inter text-[11px] font-bold text-[#4F3480] hover:underline disabled:cursor-not-allowed disabled:opacity-60"
+      >
         <IoMdArrowBack className="h-4 w-4 shrink-0" />
         <span>Back to sign in</span>
-      </div>
+      </button>
 
       <div className="mt-10 flex items-center gap-2 text-xs text-[#77716B]">
         <span className="h-1.5 w-1.5 rounded-full bg-[#4F3480]" />

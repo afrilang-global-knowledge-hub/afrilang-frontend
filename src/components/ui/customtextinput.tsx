@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "@/lib/cn";
+import { cn } from "../../../lib/cn";
 import React, { ReactNode, useState } from "react";
 import { FiEyeOff, FiEye } from "react-icons/fi";
 import { IoMdCheckmarkCircle } from "react-icons/io";

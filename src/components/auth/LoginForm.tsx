@@ -2,8 +2,12 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
+import { useMutation } from "@tanstack/react-query";
+import { toast } from "sonner";
 import CustomTextInput from "../ui/customtextinput";
 import { FaCheck } from "react-icons/fa6";
+import { adminLogin, AdminLoginDTO, AdminLoginResponse } from "../../../api/auth";
+import { useAuth } from "../../../contexts/AuthContext";
 
 interface LoginFormState {
   email: string;
@@ -23,6 +27,8 @@ interface PasswordRequirement {
 }
 
 const LoginForm: React.FC = () => {
+  const { login } = useAuth();
+
   const [formData, setFormData] = useState<LoginFormState>({
     email: "",
     password: "",
@@ -30,7 +36,23 @@ const LoginForm: React.FC = () => {
   });
 
   const [errors, setErrors] = useState<LoginFormErrors>({});
-  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+
+  const loginMutation = useMutation<AdminLoginResponse, Error, AdminLoginDTO>({
+    mutationFn: (payload) => adminLogin(payload),
+    onSuccess: (response) => {
+      if (response.success && response.data) {
+        toast.success(response.message || "Login successful");
+        login(response.data.admin, response.data.accessToken);
+      } else {
+        toast.error(response.message || "Login failed");
+      }
+    },
+    onError: (error) => {
+      toast.error(error.message || "Invalid email or password");
+    },
+  });
+
+  const isSubmitting = loginMutation.isPending;
 
   const passwordRequirements = useMemo<PasswordRequirement[]>(
     () => [
@@ -99,12 +121,10 @@ const LoginForm: React.FC = () => {
     e.preventDefault();
     if (!validate()) return;
 
-    setIsSubmitting(true);
-    try {
-      console.log("Submitting admin login:", formData);
-    } finally {
-      setIsSubmitting(false);
-    }
+    loginMutation.mutate({
+      email: formData.email.trim(),
+      password: formData.password,
+    });
   };
 
   return (
@@ -136,7 +156,7 @@ const LoginForm: React.FC = () => {
             error={errors.email}
             disabled={isSubmitting}
             labelClassName="text-[#17141D]"
-            textColor="text-gray-100"
+            textColor="text-[#111827]"
             placeholderColor="placeholder:text-[#716B82]"
           />
 
@@ -200,14 +220,13 @@ const LoginForm: React.FC = () => {
             </label>
 
             <Link
-              href="/forgot-password"
+              href="/auth/forgot-password"
               className="text-xs font-medium text-[#4F3480] hover:underline"
             >
               Forgot password?
             </Link>
           </div>
 
-          {/* Submit Button */}
           <button
             type="submit"
             disabled={isSubmitting}
@@ -218,7 +237,6 @@ const LoginForm: React.FC = () => {
         </form>
       </div>
 
-      {/* Bottom Security Badge */}
       <div className="mt-10 flex items-center gap-2 text-xs text-[#77716B]">
         <span className="h-1.5 w-1.5 rounded-full bg-[#4F3480]" />
         <span>Secure admin access</span>
