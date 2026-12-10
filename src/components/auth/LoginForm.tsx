@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import CustomTextInput from "../ui/customtextinput";
@@ -28,12 +29,22 @@ interface PasswordRequirement {
 
 const LoginForm: React.FC = () => {
   const { login } = useAuth();
+  const searchParams = useSearchParams();
+
+  const passwordUpdated = searchParams.get("reset") === "1";
+  const queryEmail = searchParams.get("email") || "";
 
   const [formData, setFormData] = useState<LoginFormState>({
-    email: "",
+    email: queryEmail,
     password: "",
     rememberMe: false,
   });
+
+  useEffect(() => {
+    if (queryEmail) {
+      setFormData((prev) => (prev.email ? prev : { ...prev, email: queryEmail }));
+    }
+  }, [queryEmail]);
 
   const [errors, setErrors] = useState<LoginFormErrors>({});
 
@@ -132,7 +143,7 @@ const LoginForm: React.FC = () => {
       <div className="hidden lg:block" />
 
       <div className="w-full max-w-[440px]">
-        <div className="mb-8">
+        <div className="mb-6">
           <p className="mb-2 font-inter text-[11px] tracking-[0.08em] text-[#1E152E] uppercase">
             ADMINISTRATION PORTAL
           </p>
@@ -143,6 +154,12 @@ const LoginForm: React.FC = () => {
             Sign in to securely manage your learning platform.
           </p>
         </div>
+
+        {passwordUpdated && (
+          <div className="mb-5 rounded-[8px] border border-[#F3E8D8] bg-[#FDF9F3] px-4 py-3 text-xs text-[#4F3480]">
+            Your password has been updated. You can now sign in.
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-5" noValidate>
           <CustomTextInput
