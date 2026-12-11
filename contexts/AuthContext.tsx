@@ -66,7 +66,7 @@ const writeStoredAdmin = (admin: AdminUser | null): void => {
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const router = useRouter();
-  const pathname = usePathname() || "/";
+  const pathname = usePathname() || "/home";
 
   const [admin, setAdmin] = useState<AdminUser | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
@@ -108,12 +108,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     if (isPublic && hasSession) {
-      router.replace("/");
+      router.replace("/home");
     }
   }, [isLoading, isPublic, accessToken, admin, router]);
 
   const login = useCallback(
-    (adminData: AdminUser, token: string, redirectTo = "/") => {
+    (adminData: AdminUser, token: string, redirectTo = "/home") => {
       setAccessTokenCookie(token);
       writeStoredAdmin(adminData);
       setAccessToken(token);
@@ -154,18 +154,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     [admin, accessToken, isLoading, login, logout, updateAdmin],
   );
 
-  if (isLoading) {
-    return (
-      <div className="flex min-h-screen w-full items-center justify-center bg-white">
-        <div className="flex flex-col items-center gap-3">
-          <span className="h-6 w-6 animate-spin rounded-full border-2 border-[#4F3480] border-t-transparent" />
-          <p className="font-inter text-xs font-medium text-[#6B7280]">
-            Loading session...
-          </p>
-        </div>
-      </div>
-    );
-  }
+  // if (isLoading) {
+  //   return (
+  //     <div className="flex min-h-screen w-full items-center justify-center bg-white">
+  //       <div className="flex flex-col items-center gap-3">
+  //         <span className="h-6 w-6 animate-spin rounded-full border-2 border-[#4F3480] border-t-transparent" />
+  //         <p className="font-inter text-xs font-medium text-[#6B7280]">Loading...</p>
+  //       </div>
+  //     </div>
+  //   );
+  // }
 
   if (!isPublic && (!accessToken || !admin)) {
     return null;

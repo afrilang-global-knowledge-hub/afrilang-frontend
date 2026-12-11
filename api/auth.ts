@@ -16,6 +16,7 @@ export interface AdminUser {
   email: string;
   role: AdminRole;
   isActive: boolean;
+  profilePicture: string | null;
   passwordChangedAt: string | null;
   lastLoginAt: string | null;
   createdById: string | null;
