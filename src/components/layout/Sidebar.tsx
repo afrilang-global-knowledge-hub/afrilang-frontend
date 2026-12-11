@@ -4,25 +4,7 @@ import React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import {
-  FiHome,
-  FiUsers,
-  FiShield,
-  FiFileText,
-  FiBookOpen,
-  FiLayers,
-  FiPlayCircle,
-  FiTrendingUp,
-  FiCreditCard,
-  FiRepeat,
-  FiAward,
-  FiBell,
-  FiStar,
-  FiBarChart2,
-  FiSettings,
-  FiLogOut,
-  FiX,
-} from "react-icons/fi";
+import { FiSettings, FiLogOut, FiX } from "react-icons/fi";
 import { cn } from "../../../lib/cn";
 import { useAuth } from "../../../contexts/AuthContext";
 
