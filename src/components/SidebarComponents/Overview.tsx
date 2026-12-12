@@ -6,6 +6,8 @@ import Dropdown, { DropdownOption } from "../ui/overviewui/Dropdown";
 import Revenue from "./Revenue";
 import Activity from "./Activity";
 import { cn } from "../../../lib/cn";
+import RecentTransactions from "./RecentTransactions";
+import RecentUsers from "./RecentUsers";
 
 export interface OverviewMetricItem {
   id: string;
@@ -184,6 +186,10 @@ const Overview: React.FC<OverviewProps> = ({
       <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Revenue className="lg:col-span-2" />
         <Activity />
+      </div>
+      <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <RecentTransactions className="lg:col-span-2" />
+        <RecentUsers />
       </div>
     </section>
   );
