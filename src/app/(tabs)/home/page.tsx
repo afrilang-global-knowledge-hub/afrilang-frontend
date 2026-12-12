@@ -1,4 +1,4 @@
-import Overview from "@/components/SidebarComponents/Overview";
+import Overview from "@/components/SidebarComponents/overview/Overview";
 import React from "react";
 
 const page = () => {

@@ -2,9 +2,9 @@
 
 import React from "react";
 import Link from "next/link";
-import { Card } from "../ui/overviewui/Card";
-import CustomAvatar from "../ui/CustomAvatar";
-import { cn } from "../../../lib/cn";
+import { Card } from "../../ui/overviewui/Card";
+import CustomAvatar from "../../ui/CustomAvatar";
+import { cn } from "../../../../lib/cn";
 
 export type UserPlanTier = "Pro" | "Starter" | string;
 

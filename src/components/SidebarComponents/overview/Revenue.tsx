@@ -2,8 +2,8 @@
 
 import React from "react";
 import { ResponsiveContainer, BarChart, Bar, XAxis, Cell, Tooltip } from "recharts";
-import { Card } from "../ui/overviewui/Card";
-import { cn } from "../../../lib/cn";
+import { Card } from "../../ui/overviewui/Card";
+import { cn } from "../../../../lib/cn";
 
 export interface RevenuePoint {
   month: string;
