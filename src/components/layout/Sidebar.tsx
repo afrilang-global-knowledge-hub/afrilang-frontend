@@ -117,7 +117,7 @@ const SidebarContent: React.FC<{ onNavigate?: () => void }> = ({ onNavigate }) =
 
         <div className="mb-5">
           {TOP_NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
+            // const Icon = item.icon;
             const active = isActiveRoute(item.href);
 
             return (
@@ -168,7 +168,7 @@ const SidebarContent: React.FC<{ onNavigate?: () => void }> = ({ onNavigate }) =
 
               <ul className="space-y-1">
                 {section.items.map((item) => {
-                  const Icon = item.icon;
+                  // const Icon = item.icon;
                   const active = isActiveRoute(item.href);
 
                   return (

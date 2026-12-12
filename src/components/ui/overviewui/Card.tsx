@@ -1,5 +1,6 @@
 import * as React from "react";
 import { cn } from "../../../../lib/cn";
+import Image from "next/image";
 
 export interface CardStyleProps {
   bgColor?: string;
@@ -141,10 +142,12 @@ const MetricCard: React.FC<MetricCardProps> = ({
         )}
       >
         {typeof icon === "string" ? (
-          <img
+          <Image
             src={icon}
             alt=""
             aria-hidden="true"
+            width={64}
+            height={64}
             className={cn(
               "block h-16 w-16 object-contain object-right-bottom",
               iconClassName,

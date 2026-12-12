@@ -5,6 +5,7 @@ import { FiMenu } from "react-icons/fi";
 import Searchbar from "../ui/SearchBar";
 import CustomAvatar from "../ui/CustomAvatar";
 import { useAuth } from "../../../contexts/AuthContext";
+import Image from "next/image";
 
 interface NavbarProps {
   onOpenMobileMenu?: () => void;
@@ -12,7 +13,7 @@ interface NavbarProps {
   onNotificationClick?: () => void;
 }
 
-const PLACEHOLDER_AVATAR_IMAGE = "/images/placeholder-admin-avatar.png";
+// const PLACEHOLDER_AVATAR_IMAGE = "/images/placeholder-admin-avatar.png";
 
 const Navbar: React.FC<NavbarProps> = ({
   onOpenMobileMenu,
@@ -99,10 +100,12 @@ const Navbar: React.FC<NavbarProps> = ({
           aria-label="Notifications"
           className="relative flex h-9 w-9 items-center justify-center rounded-full border border-[#E6E1DA] bg-white text-[#4F3480] transition-colors"
         >
-          <img
+          <Image
             src="/navbar/ring.svg"
             alt=""
             aria-hidden="true"
+            width={6}
+            height={6}
             className="mb-2 h-1.5 w-1.5 object-contain"
           />
         </button>
