@@ -3,6 +3,8 @@
 import React, { useState } from "react";
 import { MetricCard } from "../ui/overviewui/Card";
 import Dropdown, { DropdownOption } from "../ui/overviewui/Dropdown";
+import Revenue from "./Revenue";
+import Activity from "./Activity";
 import { cn } from "../../../lib/cn";
 
 export interface OverviewMetricItem {
@@ -177,6 +179,11 @@ const Overview: React.FC<OverviewProps> = ({
             watermarkClassName={metric.watermarkClassName}
           />
         ))}
+      </div>
+
+      <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <Revenue className="lg:col-span-2" />
+        <Activity />
       </div>
     </section>
   );
