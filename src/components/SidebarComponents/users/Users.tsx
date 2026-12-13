@@ -1,0 +1,148 @@
+"use client";
+
+import React from "react";
+
+import { UsersMetricCard } from "./Card";
+import { cn } from "../../../../lib/cn";
+import UsersTable from "./UsersTable";
+import { PiExportLight } from "react-icons/pi";
+
+export interface UsersMetricItem {
+  id: string;
+  title: string;
+  value: string | number;
+  subtitle?: string;
+  icon?: string | React.ReactNode;
+  iconWidth?: number;
+  iconHeight?: number;
+  iconClassName?: string;
+  bgColor?: string;
+  borderColor?: string;
+  titleColor?: string;
+  valueColor?: string;
+  subtitleColor?: string;
+  watermarkClassName?: string;
+}
+
+export interface UsersProps {
+  eyebrow?: string;
+  heading?: string;
+  subtitle?: string;
+  exportLabel?: string;
+  onExportClick?: () => void;
+  metrics?: UsersMetricItem[];
+  className?: string;
+  headingColor?: string;
+  eyebrowColor?: string;
+  subtitleColor?: string;
+}
+
+const DEFAULT_USERS_METRICS: UsersMetricItem[] = [
+  {
+    id: "total-users-1",
+    title: "Total users",
+    value: "12,480",
+    subtitle: "All registered accounts",
+    valueColor: "text-[#4F3480]",
+    titleColor: "text-[#6B7280]",
+    subtitleColor: "text-[#8D867E]",
+  },
+  {
+    id: "active-learners",
+    title: "Active learners",
+    value: "8,742",
+    subtitle: "All registered accounts",
+    valueColor: "text-[#4F3480]",
+    titleColor: "text-[#6B7280]",
+    subtitleColor: "text-[#8D867E]",
+  },
+  {
+    id: "total-users-2",
+    title: "Total users",
+    value: "12,480",
+    subtitle: "All registered accounts",
+    valueColor: "text-[#4F3480]",
+    titleColor: "text-[#6B7280]",
+    subtitleColor: "text-[#8D867E]",
+  },
+];
+
+const Users: React.FC<UsersProps> = ({
+  eyebrow = "USER MANAGEMENT",
+  heading = "Users",
+  subtitle = "View user accounts, learning activity, progress, and access status.",
+  exportLabel = "Export users",
+  onExportClick,
+  metrics = DEFAULT_USERS_METRICS,
+  className,
+  headingColor = "text-[#211D19]",
+  eyebrowColor = "text-[#3F2A66]",
+  subtitleColor = "text-[#5F5952]",
+}) => {
+  return (
+    <section className={cn("w-full", className)}>
+      <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          {eyebrow && (
+            <p
+              className={cn(
+                "mb-1.5 font-inter text-xs font-medium tracking-wide uppercase",
+                eyebrowColor,
+              )}
+            >
+              {eyebrow}
+            </p>
+          )}
+          <h1
+            className={cn(
+              "font-fraunces text-[32px] leading-tight font-bold sm:text-[36px]",
+              headingColor,
+            )}
+          >
+            {heading}
+          </h1>
+          {subtitle && (
+            <p className={cn("mt-1 font-inter text-sm", subtitleColor)}>{subtitle}</p>
+          )}
+        </div>
+
+        {exportLabel && (
+          <button
+            type="button"
+            onClick={onExportClick}
+            className="inline-flex w-fit cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-[#705B98] bg-white px-4 py-2.5 font-inter text-xs font-medium text-[#4F3480] transition-colors hover:bg-[#F7F5FA]"
+          >
+            <span>{exportLabel}</span>
+            <PiExportLight className="h-3.5 w-3.5 text-[#705B98]" />
+          </button>
+        )}
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        {metrics.map((metric) => (
+          <UsersMetricCard
+            key={metric.id}
+            title={metric.title}
+            value={metric.value}
+            subtitle={metric.subtitle}
+            icon={metric.icon}
+            iconWidth={metric.iconWidth}
+            iconHeight={metric.iconHeight}
+            iconClassName={metric.iconClassName}
+            className="min-w-0"
+            bgColor={metric.bgColor}
+            borderColor={metric.borderColor}
+            titleColor={metric.titleColor}
+            valueColor={metric.valueColor}
+            subtitleColor={metric.subtitleColor}
+            watermarkClassName={metric.watermarkClassName}
+          />
+        ))}
+      </div>
+
+      <UsersTable className="mt-6" />
+    </section>
+  );
+};
+
+export default Users;

@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import { FiChevronDown } from "react-icons/fi";
-import { cn } from "../../../../lib/cn";
+import { cn } from "../../../lib/cn";
 
 export interface DropdownOption {
   value: string;

@@ -2,7 +2,7 @@
 
 import React from "react";
 import { ResponsiveContainer, BarChart, Bar, XAxis, Cell, Tooltip } from "recharts";
-import { Card } from "../../ui/overviewui/Card";
+import { Card } from "./Card";
 import { cn } from "../../../../lib/cn";
 
 export interface RevenuePoint {

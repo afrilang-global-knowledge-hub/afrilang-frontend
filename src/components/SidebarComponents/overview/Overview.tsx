@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import { MetricCard } from "../../ui/overviewui/Card";
-import Dropdown, { DropdownOption } from "../../ui/overviewui/Dropdown";
+import { MetricCard } from "./Card";
+import Dropdown, { DropdownOption } from "@/components/ui/Dropdown";
 import Revenue from "./Revenue";
 import Activity from "./Activity";
 import { cn } from "../../../../lib/cn";

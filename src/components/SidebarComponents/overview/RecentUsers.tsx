@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { Card } from "../../ui/overviewui/Card";
+import { Card } from "./Card";
 import CustomAvatar from "../../ui/CustomAvatar";
 import { cn } from "../../../../lib/cn";
 
