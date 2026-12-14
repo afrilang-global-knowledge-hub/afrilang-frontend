@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useMemo, useState } from "react";
+import { useSettingModal } from "../../../../contexts/modal-setting";
 import { Card } from "./Card";
 import Dropdown, { DropdownOption } from "@/components/ui/Dropdown";
 import CustomAvatar from "@/components/ui/CustomAvatar";
@@ -121,6 +122,7 @@ const UsersTable: React.FC<UsersTableProps> = ({
   onViewDetails,
   className,
 }) => {
+  const { toggleModal } = useSettingModal();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedStatus, setSelectedStatus] = useState("All");
   const [currentPage, setCurrentPage] = useState(1);
@@ -300,7 +302,10 @@ const UsersTable: React.FC<UsersTableProps> = ({
                     <td className="py-2.5 pr-6 pl-4 text-right font-inter">
                       <button
                         type="button"
-                        onClick={() => onViewDetails?.(user)}
+                        onClick={() => {
+                          onViewDetails?.(user);
+                          toggleModal("userDetailsModal");
+                        }}
                         className="cursor-pointer font-inter text-xs font-medium text-[#4F3480] transition-colors hover:text-[#352059]"
                       >
                         View details

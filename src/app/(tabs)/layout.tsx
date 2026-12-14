@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { usePathname } from "next/navigation";
 import Sidebar from "@/components/layout/Sidebar";
 import Navbar from "@/components/layout/Navbar";
+import ModalImport from "@/components/dynamicimports/ModalImport";
 
 export default function TabsLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || "/home";
@@ -26,6 +27,7 @@ export default function TabsLayout({ children }: { children: React.ReactNode }) 
         <Navbar onOpenMobileMenu={() => setMobileMenuOpen(true)} />
         <main className="flex-1">{children}</main>
       </div>
+      <ModalImport />
     </div>
   );
 }
