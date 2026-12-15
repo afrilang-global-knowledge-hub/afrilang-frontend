@@ -5,6 +5,7 @@ import { FiPlus } from "react-icons/fi";
 import { RoleCard } from "./Card";
 import { cn } from "../../../../lib/cn";
 import AdminUsersTable from "./AdminUsersTable";
+import { useSettingModal } from "../../../../contexts/modal-setting";
 
 export interface RoleDefinitionItem {
   id: string;
@@ -86,6 +87,7 @@ const RolesAdmin: React.FC<RolesAdminProps> = ({
     }
     onSelectRole?.(roleId);
   };
+  const { toggleModal } = useSettingModal();
 
   return (
     <section className={cn("w-full", className)}>
@@ -110,7 +112,10 @@ const RolesAdmin: React.FC<RolesAdminProps> = ({
         {addButtonLabel && (
           <button
             type="button"
-            onClick={onAddAdminClick}
+            onClick={() => {
+              onAddAdminClick?.();
+              toggleModal("portalInvitationModal");
+            }}
             className="inline-flex w-fit cursor-pointer items-center justify-center gap-1.5 rounded-[10px] bg-[#4F3480] px-4 py-2.5 font-inter text-xs font-medium text-white transition-colors hover:bg-[#3F2868]"
           >
             <FiPlus className="h-3.5 w-3.5" />

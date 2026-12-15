@@ -330,6 +330,9 @@ const AdminUsersTable: React.FC<AdminUsersTableProps> = ({
                             onClick={() => {
                               setOpenMenuId(null);
                               onToggleAdminStatus?.(admin);
+                              if (admin.status === "Active") {
+                                toggleModal("deactivateUserModal");
+                              }
                             }}
                             className={cn(
                               "block w-full cursor-pointer px-4 py-2 text-left font-inter text-xs font-medium transition-colors hover:bg-[#EAE5F3]",
