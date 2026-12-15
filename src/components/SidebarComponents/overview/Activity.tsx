@@ -59,7 +59,7 @@ const Activity: React.FC<ActivityProps> = ({
   data = DEFAULT_ACTIVITY_DATA,
   className,
 }) => {
-  const activeSlice = data[0];
+  // const activeSlice = data[0];
   const inactiveSlice = data[1];
 
   return (
