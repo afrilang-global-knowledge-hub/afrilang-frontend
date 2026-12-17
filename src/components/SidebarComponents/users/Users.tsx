@@ -1,11 +1,13 @@
 "use client";
 
-import React from "react";
+import React, { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 
 import { UsersMetricCard } from "./Card";
 import { cn } from "../../../../lib/cn";
 import UsersTable from "./UsersTable";
 import { PiExportLight } from "react-icons/pi";
+import { getUserStats, GetUserStatsResponse } from "../../../../api/users";
 
 export interface UsersMetricItem {
   id: string;
@@ -57,8 +59,8 @@ const DEFAULT_USERS_METRICS: UsersMetricItem[] = [
     subtitleColor: "text-[#8D867E]",
   },
   {
-    id: "total-users-2",
-    title: "Total users",
+    id: "registered-users",
+    title: "Registered users",
     value: "12,480",
     subtitle: "All registered accounts",
     valueColor: "text-[#4F3480]",
@@ -73,12 +75,54 @@ const Users: React.FC<UsersProps> = ({
   subtitle = "View user accounts, learning activity, progress, and access status.",
   exportLabel = "Export users",
   onExportClick,
-  metrics = DEFAULT_USERS_METRICS,
+  metrics: propMetrics,
   className,
   headingColor = "text-[#211D19]",
   eyebrowColor = "text-[#3F2A66]",
   subtitleColor = "text-[#5F5952]",
 }) => {
+  const { data: statsResponse } = useQuery<GetUserStatsResponse>({
+    queryKey: ["users", "stats"],
+    queryFn: () => getUserStats(),
+    enabled: !propMetrics,
+  });
+
+  const metrics = useMemo<UsersMetricItem[]>(() => {
+    if (propMetrics) return propMetrics;
+    const stats = statsResponse?.data;
+    if (!stats) return DEFAULT_USERS_METRICS;
+
+    return [
+      {
+        id: "total-users-1",
+        title: "Total users",
+        value: stats.totalUsers.toLocaleString(),
+        subtitle: "All registered accounts",
+        valueColor: "text-[#4F3480]",
+        titleColor: "text-[#6B7280]",
+        subtitleColor: "text-[#8D867E]",
+      },
+      {
+        id: "active-learners",
+        title: "Active learners",
+        value: stats.activeLearners.toLocaleString(),
+        subtitle: "All registered accounts",
+        valueColor: "text-[#4F3480]",
+        titleColor: "text-[#6B7280]",
+        subtitleColor: "text-[#8D867E]",
+      },
+      {
+        id: "registered-users",
+        title: "Registered users",
+        value: stats.registeredUsers.toLocaleString(),
+        subtitle: "All registered accounts",
+        valueColor: "text-[#4F3480]",
+        titleColor: "text-[#6B7280]",
+        subtitleColor: "text-[#8D867E]",
+      },
+    ];
+  }, [propMetrics, statsResponse]);
+
   return (
     <section className={cn("w-full", className)}>
       <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">

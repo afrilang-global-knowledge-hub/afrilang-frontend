@@ -28,13 +28,19 @@ const Pagination: React.FC<PaginationProps> = ({
   const safePage = Math.min(Math.max(1, currentPage), safeTotalPages);
 
   const pageNumbers = useMemo(() => {
-    const pages: number[] = [];
     const visible = Math.min(safeTotalPages, maxVisiblePages);
-    for (let i = 1; i <= visible; i += 1) {
+    const half = Math.floor(visible / 2);
+
+    let start = Math.max(1, safePage - half);
+    const end = Math.min(safeTotalPages, start + visible - 1);
+    start = Math.max(1, end - visible + 1);
+
+    const pages: number[] = [];
+    for (let i = start; i <= end; i += 1) {
       pages.push(i);
     }
     return pages;
-  }, [safeTotalPages, maxVisiblePages]);
+  }, [safePage, safeTotalPages, maxVisiblePages]);
 
   return (
     <div

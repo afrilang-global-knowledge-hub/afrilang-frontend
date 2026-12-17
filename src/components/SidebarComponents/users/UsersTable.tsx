@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useSettingModal } from "../../../../contexts/modal-setting";
 import { Card } from "./Card";
 import Dropdown, { DropdownOption } from "@/components/ui/Dropdown";
@@ -8,6 +9,7 @@ import CustomAvatar from "@/components/ui/CustomAvatar";
 import Searchbar from "@/components/ui/SearchBar";
 import Pagination from "@/components/ui/Pagination";
 import { cn } from "../../../../lib/cn";
+import { AdminUserRecord, getUsers, GetUsersResponse } from "../../../../api/users";
 
 export type UserAccountStatus = "Active" | "Inactive" | "Suspended";
 
@@ -40,62 +42,33 @@ const DEFAULT_STATUS_OPTIONS: DropdownOption[] = [
   { value: "Suspended", label: "Suspended" },
 ];
 
-const DEFAULT_USERS_TABLE_DATA: UserTableRow[] = [
-  {
-    id: "u-1",
-    fullName: "Ava Mitchell",
-    email: "ava.mitchell@example.com",
-    joined: "May 12, 2025",
-    courses: 6,
-    progress: 74,
-    status: "Active",
-  },
-  {
-    id: "u-2",
-    fullName: "James Chen",
-    email: "james.chen@example.com",
-    joined: "May 10, 2025",
-    courses: 4,
-    progress: 51,
-    status: "Active",
-  },
-  {
-    id: "u-3",
-    fullName: "Sofia Khan",
-    email: "sofia.khan@example.com",
-    joined: "May 8, 2025",
-    courses: 8,
-    progress: 88,
-    status: "Active",
-  },
-  {
-    id: "u-4",
-    fullName: "Lucas Nguyen",
-    email: "lucas.nguyen@example.com",
-    joined: "May 6, 2025",
-    courses: 3,
-    progress: 32,
-    status: "Inactive",
-  },
-  {
-    id: "u-5",
-    fullName: "Olivia Reed",
-    email: "olivia.reed@example.com",
-    joined: "May 2, 2025",
-    courses: 5,
-    progress: 67,
-    status: "Active",
-  },
-  {
-    id: "u-6",
-    fullName: "Daniel Mensah",
-    email: "daniel.mensah@example.com",
-    joined: "Apr 29, 2025",
-    courses: 2,
-    progress: 18,
-    status: "Suspended",
-  },
-];
+const mapStatusToDisplay = (status: string): UserAccountStatus => {
+  const normalized = status.toUpperCase();
+  if (normalized === "ACTIVE") return "Active";
+  if (normalized === "SUSPENDED") return "Suspended";
+  return "Inactive";
+};
+
+const formatJoinedDate = (isoString: string): string => {
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) return isoString;
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+};
+
+const mapUserRecordToRow = (record: AdminUserRecord): UserTableRow => ({
+  id: record.id,
+  fullName: record.fullName?.trim() || "Guest user",
+  email: record.email?.trim() || "No email provided",
+  joined: formatJoinedDate(record.joinedAt),
+  courses: record.coursesCount ?? 0,
+  progress: 0,
+  status: mapStatusToDisplay(record.status),
+  avatar: record.avatarUrl,
+});
 
 const STATUS_STYLES: Record<UserAccountStatus, { pill: string; dot: string }> = {
   Active: {
@@ -112,9 +85,11 @@ const STATUS_STYLES: Record<UserAccountStatus, { pill: string; dot: string }> = 
   },
 };
 
+const API_LIMIT = 40;
+
 const UsersTable: React.FC<UsersTableProps> = ({
-  users = DEFAULT_USERS_TABLE_DATA,
-  totalCount = 12480,
+  users: propUsers,
+  totalCount: propTotalCount,
   pageSize = 6,
   searchPlaceholder = "Search by name or email...",
   statusLabel = "Status",
@@ -124,8 +99,39 @@ const UsersTable: React.FC<UsersTableProps> = ({
 }) => {
   const { toggleModal } = useSettingModal();
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [selectedStatus, setSelectedStatus] = useState("All");
   const [currentPage, setCurrentPage] = useState(1);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(searchQuery.trim());
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery]);
+
+  const apiPage = Math.floor(((currentPage - 1) * pageSize) / API_LIMIT) + 1;
+
+  const { data: usersResponse, isPending } = useQuery<GetUsersResponse>({
+    queryKey: ["users", "list", apiPage, API_LIMIT, debouncedSearch],
+    queryFn: () =>
+      getUsers({
+        page: apiPage,
+        limit: API_LIMIT,
+        search: debouncedSearch,
+      }),
+    enabled: !propUsers,
+    placeholderData: keepPreviousData,
+  });
+
+  const users = useMemo<UserTableRow[]>(() => {
+    if (propUsers) return propUsers;
+    const list = usersResponse?.data ?? [];
+    return list.map(mapUserRecordToRow);
+  }, [propUsers, usersResponse]);
+
+  const apiTotalCount = usersResponse?.meta?.total ?? users.length;
+  const totalCount = propTotalCount ?? apiTotalCount;
 
   const handleAddFilter = useCallback((key: string, value: string) => {
     if (key === "search") {
@@ -137,6 +143,7 @@ const UsersTable: React.FC<UsersTableProps> = ({
   const handleRemoveFilter = useCallback((key: string) => {
     if (key === "search") {
       setSearchQuery("");
+      setDebouncedSearch("");
       setCurrentPage(1);
     }
   }, []);
@@ -163,12 +170,15 @@ const UsersTable: React.FC<UsersTableProps> = ({
   const safePage = Math.min(currentPage, totalPages);
 
   const paginatedUsers = useMemo(() => {
-    if (hasActiveFilter) {
+    if (propUsers || hasActiveFilter) {
       const start = (safePage - 1) * pageSize;
       return filteredUsers.slice(start, start + pageSize);
     }
-    return filteredUsers.slice(0, pageSize);
-  }, [filteredUsers, hasActiveFilter, safePage, pageSize]);
+    const batchOffset = ((safePage - 1) * pageSize) % API_LIMIT;
+    return filteredUsers.slice(batchOffset, batchOffset + pageSize);
+  }, [propUsers, hasActiveFilter, filteredUsers, safePage, pageSize]);
+
+  const cumulativeShowingCount = Math.min(effectiveTotalCount, safePage * pageSize);
 
   const handleStatusChange = (nextStatus: string) => {
     setSelectedStatus(nextStatus);
@@ -228,10 +238,19 @@ const UsersTable: React.FC<UsersTableProps> = ({
           </thead>
 
           <tbody>
-            {paginatedUsers.length > 0 ? (
+            {isPending && !usersResponse ? (
+              <tr className="border-b border-[#B3A8C8]">
+                <td
+                  colSpan={6}
+                  className="py-8 text-center font-inter text-xs text-[#8D867E]"
+                >
+                  Loading users...
+                </td>
+              </tr>
+            ) : paginatedUsers.length > 0 ? (
               paginatedUsers.map((user) => {
                 const statusBadge = STATUS_STYLES[user.status];
-                const clampedProgress = Math.max(0, Math.min(100, user.progress));
+                const clampedProgress = 0;
 
                 return (
                   <tr
@@ -331,7 +350,7 @@ const UsersTable: React.FC<UsersTableProps> = ({
       <Pagination
         currentPage={safePage}
         totalPages={totalPages}
-        showingCount={paginatedUsers.length}
+        showingCount={cumulativeShowingCount}
         totalCount={effectiveTotalCount}
         itemLabel="users"
         onPageChange={setCurrentPage}
