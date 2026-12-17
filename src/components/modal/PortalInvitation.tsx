@@ -2,14 +2,22 @@
 
 import React, { useState } from "react";
 import { IoClose } from "react-icons/io5";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 
 import { useSettingModal } from "../../../contexts/modal-setting";
 import CustomTextInput from "../ui/customtextinput";
 import Dropdown, { DropdownOption } from "@/components/ui/Dropdown";
 import { cn } from "../../../lib/cn";
 import { GoDiamond } from "react-icons/go";
+import {
+  createAdmin,
+  CreateAdminDTO,
+  CreateAdminResponse,
+  PredefinedAdminRoleLabel,
+} from "../../../api/roles";
 
-export type PredefinedAdminRole = "Super Admin" | "Admin / Content Manager";
+export type PredefinedAdminRole = PredefinedAdminRoleLabel;
 
 export interface PortalInvitationFormValues {
   fullName: string;
@@ -19,7 +27,10 @@ export interface PortalInvitationFormValues {
 }
 
 export interface PortalInvitationProps {
-  onInviteSubmit?: (values: PortalInvitationFormValues) => Promise<void> | void;
+  onInviteSubmit?: (
+    values: PortalInvitationFormValues,
+    createdResponse?: CreateAdminResponse,
+  ) => Promise<void> | void;
   roleOptions?: DropdownOption[];
 }
 
@@ -32,6 +43,7 @@ const PortalInvitation: React.FC<PortalInvitationProps> = ({
   onInviteSubmit,
   roleOptions = DEFAULT_ROLE_OPTIONS,
 }) => {
+  const queryClient = useQueryClient();
   const { modals, toggleModal } = useSettingModal();
   const isOpen = Boolean(modals.portalInvitationModal);
 
@@ -39,7 +51,6 @@ const PortalInvitation: React.FC<PortalInvitationProps> = ({
   const [workEmail, setWorkEmail] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<PredefinedAdminRole>("Admin / Content Manager");
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const resetForm = () => {
@@ -55,6 +66,29 @@ const PortalInvitation: React.FC<PortalInvitationProps> = ({
     resetForm();
   };
 
+  const createAdminMutation = useMutation<
+    CreateAdminResponse,
+    Error,
+    { dto: CreateAdminDTO; formValues: PortalInvitationFormValues }
+  >({
+    mutationFn: ({ dto }) => createAdmin(dto),
+    onSuccess: async (response, { formValues }) => {
+      const successMsg = response.message || "Admin created successfully";
+      toast.success(successMsg);
+
+      await queryClient.invalidateQueries({ queryKey: ["admins"] });
+      await onInviteSubmit?.(formValues, response);
+      handleToggleModal();
+    },
+    onError: (error) => {
+      const msg = error.message || "Unable to send invitation. Please try again.";
+      setErrorMessage(msg);
+      toast.error(msg);
+    },
+  });
+
+  const isSubmitting = createAdminMutation.isPending;
+
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
@@ -63,22 +97,23 @@ const PortalInvitation: React.FC<PortalInvitationProps> = ({
       return;
     }
 
-    setIsSubmitting(true);
     setErrorMessage(null);
 
-    try {
-      await onInviteSubmit?.({
-        fullName: fullName.trim(),
-        workEmail: workEmail.trim(),
-        password,
-        role,
-      });
-      handleToggleModal();
-    } catch {
-      setErrorMessage("Unable to send invitation. Please try again.");
-    } finally {
-      setIsSubmitting(false);
-    }
+    const formValues: PortalInvitationFormValues = {
+      fullName: fullName.trim(),
+      workEmail: workEmail.trim(),
+      password,
+      role,
+    };
+
+    const dto: CreateAdminDTO = {
+      fullName: formValues.fullName,
+      email: formValues.workEmail,
+      password: formValues.password,
+      predefinedRole: formValues.role,
+    };
+
+    createAdminMutation.mutate({ dto, formValues });
   };
 
   return (
@@ -115,7 +150,7 @@ const PortalInvitation: React.FC<PortalInvitationProps> = ({
           </button>
         </div>
 
-        <div className="bg-[#DFDCE5]/20 p-6">
+        <div className="bg-[#DFDCE5]/20 p-6 pb-0">
           <div className="flex items-center gap-3 rounded-[10px] border border-[#D3CCDF] bg-[#F4F1F8] px-4 py-3">
             <GoDiamond className="h-4 w-4 shrink-0 text-[#4F3480]" />
             <div>
@@ -129,102 +164,106 @@ const PortalInvitation: React.FC<PortalInvitationProps> = ({
             </div>
           </div>
 
-          <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
-            <CustomTextInput
-              id="admin-full-name"
-              label="Full name"
-              type="text"
-              value={fullName}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                setFullName(e.target.value)
-              }
-              placeholder="e.g. Nia Adeyemi"
-              labelClassName="mb-1 text-xs font-medium text-[#17141D]"
-              inputClassName="rounded-[8px] border-[#E5E0EE] focus-within:border-[#4F3480] focus-within:ring-[#4F3480] [&_input]:h-10 [&_input]:px-3.5 [&_input]:text-xs"
-              placeholderColor="placeholder:text-[#716B82]"
-            />
-
-            <CustomTextInput
-              id="admin-work-email"
-              label="Work email"
-              type="email"
-              value={workEmail}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                setWorkEmail(e.target.value)
-              }
-              placeholder="name@afrilang.com"
-              labelClassName="mb-1 text-xs font-medium text-[#17141D]"
-              inputClassName="rounded-[8px] border-[#E5E0EE] focus-within:border-[#4F3480] focus-within:ring-[#4F3480] [&_input]:h-10 [&_input]:px-3.5 [&_input]:text-xs"
-              placeholderColor="placeholder:text-[#716B82]"
-            />
-
-            <CustomTextInput
-              id="admin-password"
-              label="Password"
-              type="password"
-              value={password}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                setPassword(e.target.value)
-              }
-              placeholder="Enter temporary password"
-              labelClassName="mb-1 text-xs font-medium text-[#17141D]"
-              inputClassName="rounded-[8px] border-[#E5E0EE] focus-within:border-[#4F3480] focus-within:ring-[#4F3480] [&_input]:h-10 [&_input]:px-3.5 [&_input]:text-xs"
-              placeholderColor="placeholder:text-[#716B82]"
-            />
-
-            <div>
-              <label className="mb-1 block font-inter text-xs font-medium text-[#211D19]">
-                Predefined role
-              </label>
-              <Dropdown
-                options={roleOptions}
-                value={role}
-                onChange={(nextRole) => setRole(nextRole as PredefinedAdminRole)}
-                bgColor="bg-white"
-                borderColor="border-[#E5E0EE]"
-                activeBorderColor="border-[#4F3480]"
-                textColor="text-[#17141D]"
-                chevronColor="text-[#4B5563]"
+          <form onSubmit={handleSubmit} className="mt-4">
+            <div className="space-y-3.5 pb-4">
+              <CustomTextInput
+                id="admin-full-name"
+                label="Full name"
+                type="text"
+                value={fullName}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                  setFullName(e.target.value)
+                }
+                placeholder="e.g. Nia Adeyemi"
+                labelClassName="mb-1 text-xs font-medium text-[#17141D]"
+                inputClassName="rounded-[8px] border-[#E5E0EE] focus-within:border-[#4F3480] focus-within:ring-[#4F3480] [&_input]:h-10 [&_input]:px-3.5 [&_input]:text-xs"
+                placeholderColor="placeholder:text-[#716B82]"
               />
+
+              <CustomTextInput
+                id="admin-work-email"
+                label="Work email"
+                type="email"
+                value={workEmail}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                  setWorkEmail(e.target.value)
+                }
+                placeholder="name@afrilang.com"
+                labelClassName="mb-1 text-xs font-medium text-[#17141D]"
+                inputClassName="rounded-[8px] border-[#E5E0EE] focus-within:border-[#4F3480] focus-within:ring-[#4F3480] [&_input]:h-10 [&_input]:px-3.5 [&_input]:text-xs"
+                placeholderColor="placeholder:text-[#716B82]"
+              />
+
+              <CustomTextInput
+                id="admin-password"
+                label="Password"
+                type="password"
+                value={password}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                  setPassword(e.target.value)
+                }
+                placeholder="Enter password"
+                labelClassName="mb-1 text-xs font-medium text-[#17141D]"
+                inputClassName="rounded-[8px] border-[#E5E0EE] focus-within:border-[#4F3480] focus-within:ring-[#4F3480] [&_input]:h-10 [&_input]:px-3.5 [&_input]:text-xs"
+                placeholderColor="placeholder:text-[#716B82]"
+              />
+
+              <div>
+                <label className="mb-1 block font-inter text-xs font-medium text-[#211D19]">
+                  Predefined role
+                </label>
+                <Dropdown
+                  options={roleOptions}
+                  value={role}
+                  onChange={(nextRole) => setRole(nextRole as PredefinedAdminRole)}
+                  bgColor="bg-white"
+                  borderColor="border-[#E5E0EE]"
+                  activeBorderColor="border-[#4F3480]"
+                  textColor="text-[#17141D]"
+                  chevronColor="text-[#4B5563]"
+                />
+              </div>
+
+              <div className="border-l-2 border-[#705B98] bg-[#FAF9FC] px-3.5 py-2.5">
+                <p className="font-inter text-[11px] text-[#403A4A]">
+                  Role access is applied automatically
+                </p>
+                <p className="mt-0.5 font-inter text-[9px] leading-relaxed text-[#817B8D]">
+                  Super Admin has full administrative access. Admin / Content Manager
+                  receives limited content and user access.
+                </p>
+              </div>
             </div>
 
-            <div className="border-l-2 border-[#705B98] bg-[#FAF9FC] px-3.5 py-2.5">
-              <p className="font-inter text-[11px] text-[#403A4A]">
-                Role access is applied automatically
-              </p>
-              <p className="mt-0.5 font-inter text-[9px] leading-relaxed text-[#817B8D]">
-                Super Admin has full administrative access. Admin / Content Manager
-                receives limited content and user access.
-              </p>
-            </div>
+            <div className="-mx-6 border-t border-[#E1DDE7] bg-white px-6 py-4">
+              {errorMessage && (
+                <p className="mb-2 font-inter text-xs text-[#9E2D22]">{errorMessage}</p>
+              )}
 
-            {errorMessage && (
-              <p className="font-inter text-xs text-[#9E2D22]">{errorMessage}</p>
-            )}
+              <div className="flex items-center justify-end gap-2.5">
+                <button
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={handleToggleModal}
+                  className={cn(
+                    "cursor-pointer rounded-[8px] border border-[#E5E0EE] bg-white px-4 py-2 font-inter text-xs font-medium text-[#211D19] transition-colors hover:bg-[#FAF9FC]",
+                    isSubmitting && "cursor-not-allowed opacity-50",
+                  )}
+                >
+                  Cancel
+                </button>
 
-            <div className="flex items-center justify-end gap-2.5 pt-2">
-              <button
-                type="button"
-                disabled={isSubmitting}
-                onClick={handleToggleModal}
-                className={cn(
-                  "cursor-pointer rounded-[8px] border border-[#E5E0EE] bg-white px-4 py-2 font-inter text-xs font-medium text-[#211D19] transition-colors hover:bg-[#FAF9FC]",
-                  isSubmitting && "cursor-not-allowed opacity-50",
-                )}
-              >
-                Cancel
-              </button>
-
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className={cn(
-                  "cursor-pointer rounded-[8px] bg-[#4F3480] px-4 py-2 font-inter text-xs font-medium text-white transition-colors hover:bg-[#4F3480]",
-                  isSubmitting && "cursor-not-allowed opacity-60",
-                )}
-              >
-                {isSubmitting ? "Sending..." : "Send invite"}
-              </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className={cn(
+                    "cursor-pointer rounded-[8px] bg-[#4F3480] px-4 py-2 font-inter text-xs font-medium text-white transition-colors hover:bg-[#4F3480]",
+                    isSubmitting && "cursor-not-allowed opacity-60",
+                  )}
+                >
+                  {isSubmitting ? "Sending..." : "Send invite"}
+                </button>
+              </div>
             </div>
           </form>
         </div>

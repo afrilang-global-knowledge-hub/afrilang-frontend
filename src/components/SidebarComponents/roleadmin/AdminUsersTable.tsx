@@ -2,12 +2,15 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BsThreeDotsVertical } from "react-icons/bs";
+import { useQuery } from "@tanstack/react-query";
 import { useSettingModal } from "../../../../contexts/modal-setting";
 import { Card } from "./Card";
 import Dropdown, { DropdownOption } from "@/components/ui/Dropdown";
 import CustomAvatar from "@/components/ui/CustomAvatar";
 import Searchbar from "@/components/ui/SearchBar";
+import Pagination from "@/components/ui/Pagination";
 import { cn } from "../../../../lib/cn";
+import { CreatedAdminRecord, getAdmins, GetAdminsResponse } from "../../../../api/roles";
 
 export type AdminRoleType = "Super Admin" | "Admin / Content Manager";
 export type AdminAccountStatus = "Active" | "Deactivated";
@@ -43,44 +46,35 @@ const DEFAULT_FILTER_OPTIONS: DropdownOption[] = [
   { value: "Deactivated", label: "Deactivated" },
 ];
 
-const DEFAULT_ADMIN_USERS_DATA: AdminUserTableRow[] = [
-  {
-    id: "adm-1",
-    fullName: "Amara Okafor",
-    email: "amara.okafor@afrilang.com",
-    role: "Super Admin",
-    added: "Jan 14, 2025",
-    lastActive: "Now",
-    status: "Active",
-  },
-  {
-    id: "adm-2",
-    fullName: "Kwame Mensah",
-    email: "kwame.mensah@afrilang.com",
-    role: "Admin / Content Manager",
-    added: "Feb 3, 2025",
-    lastActive: "18 minutes ago",
-    status: "Active",
-  },
-  {
-    id: "adm-3",
-    fullName: "Zainab Nuru",
-    email: "zainab.nuru@afrilang.com",
-    role: "Admin / Content Manager",
-    added: "Mar 21, 2025",
-    lastActive: "Yesterday",
-    status: "Active",
-  },
-  {
-    id: "adm-4",
-    fullName: "Tendai Adebayo",
-    email: "tendai.adebayo@afrilang.com",
-    role: "Admin / Content Manager",
-    added: "Nov 8, 2024",
-    lastActive: "Apr 28, 2025",
-    status: "Deactivated",
-  },
-];
+const mapRoleToDisplay = (role: string): AdminRoleType => {
+  const normalized = role.toLowerCase();
+  if (normalized === "super_admin" || normalized === "super admin") {
+    return "Super Admin";
+  }
+  return "Admin / Content Manager";
+};
+
+const formatDateLabel = (isoString: string | null): string => {
+  if (!isoString) return "Never";
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) return isoString;
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+};
+
+const mapAdminRecordToRow = (record: CreatedAdminRecord): AdminUserTableRow => ({
+  id: record.id,
+  fullName: record.fullName,
+  email: record.email,
+  role: mapRoleToDisplay(record.role),
+  added: formatDateLabel(record.createdAt),
+  lastActive: formatDateLabel(record.lastLoginAt),
+  status: record.isActive ? "Active" : "Deactivated",
+  avatar: null,
+});
 
 const ROLE_STYLES: Record<AdminRoleType, { pill: string; dot: string }> = {
   "Super Admin": {
@@ -104,8 +98,10 @@ const STATUS_STYLES: Record<AdminAccountStatus, { pill: string; dot: string }> =
   },
 };
 
+const PAGE_SIZE = 10;
+
 const AdminUsersTable: React.FC<AdminUsersTableProps> = ({
-  admins = DEFAULT_ADMIN_USERS_DATA,
+  admins: propAdmins,
   title = "Admin users",
   subtitle = "People who can access the administration portal",
   searchPlaceholder = "Search by name, email, or role...",
@@ -116,10 +112,23 @@ const AdminUsersTable: React.FC<AdminUsersTableProps> = ({
   className,
 }) => {
   const { toggleModal } = useSettingModal();
+  const [page, setPage] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedFilter, setSelectedFilter] = useState("All");
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const menuContainerRef = useRef<HTMLDivElement | null>(null);
+
+  const { data: adminsResponse, isLoading } = useQuery<GetAdminsResponse>({
+    queryKey: ["admins"],
+    queryFn: () => getAdmins(),
+    enabled: !propAdmins,
+  });
+
+  const admins = useMemo<AdminUserTableRow[]>(() => {
+    if (propAdmins) return propAdmins;
+    const list = adminsResponse?.data ?? [];
+    return list.map(mapAdminRecordToRow);
+  }, [propAdmins, adminsResponse]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -137,12 +146,14 @@ const AdminUsersTable: React.FC<AdminUsersTableProps> = ({
   const handleAddFilter = useCallback((key: string, value: string) => {
     if (key === "search") {
       setSearchQuery(value);
+      setPage(1);
     }
   }, []);
 
   const handleRemoveFilter = useCallback((key: string) => {
     if (key === "search") {
       setSearchQuery("");
+      setPage(1);
     }
   }, []);
 
@@ -166,6 +177,14 @@ const AdminUsersTable: React.FC<AdminUsersTableProps> = ({
       return matchesFilter && matchesQuery;
     });
   }, [admins, searchQuery, selectedFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredAdmins.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+
+  const paginatedAdmins = useMemo(() => {
+    const start = (safePage - 1) * PAGE_SIZE;
+    return filteredAdmins.slice(start, start + PAGE_SIZE);
+  }, [filteredAdmins, safePage]);
 
   return (
     <Card
@@ -202,7 +221,10 @@ const AdminUsersTable: React.FC<AdminUsersTableProps> = ({
           <Dropdown
             options={filterOptions}
             value={selectedFilter}
-            onChange={setSelectedFilter}
+            onChange={(val) => {
+              setSelectedFilter(val);
+              setPage(1);
+            }}
             bgColor="bg-white"
             borderColor="border-[#D3CCDF]"
             activeBorderColor="border-[#4F3480]"
@@ -226,8 +248,17 @@ const AdminUsersTable: React.FC<AdminUsersTableProps> = ({
           </thead>
 
           <tbody>
-            {filteredAdmins.length > 0 ? (
-              filteredAdmins.map((admin) => {
+            {isLoading ? (
+              <tr className="border-b border-[#B3A8C8]">
+                <td
+                  colSpan={6}
+                  className="py-8 text-center font-inter text-xs text-[#8D867E]"
+                >
+                  Loading admin users...
+                </td>
+              </tr>
+            ) : paginatedAdmins.length > 0 ? (
+              paginatedAdmins.map((admin) => {
                 const roleBadge = ROLE_STYLES[admin.role];
                 const statusBadge = STATUS_STYLES[admin.status];
                 const isMenuOpen = openMenuId === admin.id;
@@ -363,9 +394,24 @@ const AdminUsersTable: React.FC<AdminUsersTableProps> = ({
         </table>
       </div>
 
+      {totalPages > 1 && (
+        <div className="mt-4 px-6">
+          <Pagination
+            currentPage={safePage}
+            totalPages={totalPages}
+            showingCount={paginatedAdmins.length}
+            totalCount={filteredAdmins.length}
+            onPageChange={(nextPage) => {
+              setPage(nextPage);
+              setOpenMenuId(null);
+            }}
+          />
+        </div>
+      )}
+
       <div className="mt-4 flex flex-col items-center justify-between gap-2 px-6 sm:flex-row">
         <p className="font-inter text-[11px] text-[#817B8D]">
-          Showing {filteredAdmins.length} of {admins.length} admin users
+          Showing {paginatedAdmins.length} of {filteredAdmins.length} admin users
         </p>
 
         {footerNote && (
