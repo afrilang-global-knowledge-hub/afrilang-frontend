@@ -43,7 +43,7 @@ const DEFAULT_USERS_METRICS: UsersMetricItem[] = [
   {
     id: "total-users-1",
     title: "Total users",
-    value: "12,480",
+    value: "—",
     subtitle: "All registered accounts",
     valueColor: "text-[#4F3480]",
     titleColor: "text-[#6B7280]",
@@ -52,7 +52,7 @@ const DEFAULT_USERS_METRICS: UsersMetricItem[] = [
   {
     id: "active-learners",
     title: "Active learners",
-    value: "8,742",
+    value: "—",
     subtitle: "All registered accounts",
     valueColor: "text-[#4F3480]",
     titleColor: "text-[#6B7280]",
@@ -61,7 +61,7 @@ const DEFAULT_USERS_METRICS: UsersMetricItem[] = [
   {
     id: "registered-users",
     title: "Registered users",
-    value: "12,480",
+    value: "—",
     subtitle: "All registered accounts",
     valueColor: "text-[#4F3480]",
     titleColor: "text-[#6B7280]",
@@ -81,7 +81,7 @@ const Users: React.FC<UsersProps> = ({
   eyebrowColor = "text-[#3F2A66]",
   subtitleColor = "text-[#5F5952]",
 }) => {
-  const { data: statsResponse } = useQuery<GetUserStatsResponse>({
+  const { data: statsResponse, isPending } = useQuery<GetUserStatsResponse>({
     queryKey: ["users", "stats"],
     queryFn: () => getUserStats(),
     enabled: !propMetrics,
@@ -90,7 +90,12 @@ const Users: React.FC<UsersProps> = ({
   const metrics = useMemo<UsersMetricItem[]>(() => {
     if (propMetrics) return propMetrics;
     const stats = statsResponse?.data;
-    if (!stats) return DEFAULT_USERS_METRICS;
+    if (!stats) {
+      return DEFAULT_USERS_METRICS.map((item) => ({
+        ...item,
+        value: isPending ? "—" : 0,
+      }));
+    }
 
     return [
       {
@@ -121,7 +126,7 @@ const Users: React.FC<UsersProps> = ({
         subtitleColor: "text-[#8D867E]",
       },
     ];
-  }, [propMetrics, statsResponse]);
+  }, [propMetrics, statsResponse, isPending]);
 
   return (
     <section className={cn("w-full", className)}>
