@@ -1,12 +1,21 @@
 "use client";
 
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { FiPlus } from "react-icons/fi";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { useSettingModal } from "../../../../contexts/modal-setting";
 import { CourseMetricCard } from "./Card";
 import Foundations, { CourseItem, CoursePublishStatus } from "./Foundations";
 import Searchbar from "@/components/ui/SearchBar";
 import { cn } from "../../../../lib/cn";
+import {
+  CourseRecord,
+  CourseStatusEnum,
+  getCourses,
+  GetCoursesResponse,
+  updateCourse,
+} from "../../../../api/course";
 
 export type CourseTabFilter = "All" | "Published" | "Draft" | "Archived";
 
@@ -40,6 +49,11 @@ export interface CourseProps {
   headingColor?: string;
   eyebrowColor?: string;
   subtitleColor?: string;
+}
+
+interface ApiValidationError {
+  message?: string;
+  errors?: Record<string, string[]>;
 }
 
 const DEFAULT_COURSE_METRICS: CourseMetricItem[] = [
@@ -151,6 +165,68 @@ const FILTER_TABS: { value: CourseTabFilter; label: string }[] = [
   { value: "Archived", label: "Archived" },
 ];
 
+const mapDifficultyLabel = (difficulty?: string): string => {
+  const normalized = (difficulty || "").toUpperCase();
+  if (normalized === "INTERMEDIATE") return "Intermediate";
+  if (normalized === "ADVANCED") return "Advanced";
+  return "Beginner";
+};
+
+const mapStatusLabel = (status?: string): CoursePublishStatus => {
+  const normalized = (status || "").toUpperCase();
+  if (normalized === "DRAFT") return "Draft";
+  if (normalized === "ARCHIVED") return "Archived";
+  return "Published";
+};
+
+const mapStatusToApi = (status: CoursePublishStatus): CourseStatusEnum => {
+  if (status === "Draft") return "DRAFT";
+  if (status === "Archived") return "ARCHIVED";
+  return "PUBLISHED";
+};
+
+const extractApiErrorMessage = (error: unknown, fallback: string): string => {
+  const axiosError = error as {
+    message?: string;
+    response?: { data?: ApiValidationError };
+  };
+  const data = axiosError?.response?.data;
+  const fieldErrors = data?.errors;
+  const firstFieldError = fieldErrors
+    ? Object.values(fieldErrors).flat().find(Boolean)
+    : undefined;
+
+  return firstFieldError || data?.message || axiosError?.message || fallback;
+};
+
+const mapCourseRecordToItem = (record: CourseRecord): CourseItem => {
+  const languageName =
+    typeof record.language === "string"
+      ? record.language
+      : record.language?.name || "Course";
+  const code =
+    record.code ||
+    (typeof record.language === "object" && record.language?.code
+      ? record.language.code.toUpperCase()
+      : languageName.slice(0, 2).toUpperCase());
+
+  return {
+    id: record.id,
+    code,
+    language: languageName,
+    level: mapDifficultyLabel(record.difficulty),
+    title: record.title,
+    description: record.description ?? undefined,
+    duration: record.estimatedDurationWeeks
+      ? `${record.estimatedDurationWeeks} weeks`
+      : "8 weeks",
+    levelsCount: record.levelsCount ?? 0,
+    learnersCount: record.learnersCount ?? 0,
+    accessType: record.accessType || "Subscription",
+    status: mapStatusLabel(record.status),
+  };
+};
+
 const Course: React.FC<CourseProps> = ({
   eyebrow = "LEARNING MANAGEMENT",
   heading = "Courses",
@@ -159,16 +235,69 @@ const Course: React.FC<CourseProps> = ({
   onCreateCourseClick,
   onEditCourse,
   metrics = DEFAULT_COURSE_METRICS,
-  courses: initialCourses = DEFAULT_COURSES_DATA,
+  courses: propCourses,
   className,
   headingColor = "text-[#211D19]",
   eyebrowColor = "text-[#3F2A66]",
   subtitleColor = "text-[#5F5952]",
 }) => {
+  const queryClient = useQueryClient();
   const { toggleModal } = useSettingModal();
-  const [courseList, setCourseList] = useState<CourseItem[]>(initialCourses);
+
+  const { data: coursesResponse, isLoading } = useQuery<GetCoursesResponse>({
+    queryKey: ["admin-courses"],
+    queryFn: () => getCourses({ page: 1, limit: 50 }),
+    enabled: !propCourses,
+  });
+
+  const apiCourses = useMemo<CourseItem[]>(() => {
+    if (propCourses) return propCourses;
+    const records = coursesResponse?.data ?? [];
+    if (records.length > 0) {
+      return records.map(mapCourseRecordToItem);
+    }
+    return isLoading ? [] : DEFAULT_COURSES_DATA;
+  }, [propCourses, coursesResponse, isLoading]);
+
+  const [courseList, setCourseList] = useState<CourseItem[]>(apiCourses);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState<CourseTabFilter>("All");
+  const [updatingCourseId, setUpdatingCourseId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setCourseList(apiCourses);
+  }, [apiCourses]);
+
+  const updateStatusMutation = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: CourseStatusEnum }) =>
+      updateCourse(id, { status }),
+    onMutate: ({ id }) => {
+      setUpdatingCourseId(id);
+    },
+    onSuccess: async (response) => {
+      toast.success(response.message || "Course status updated");
+      await queryClient.invalidateQueries({ queryKey: ["admin-courses"] });
+    },
+    onError: (error: unknown, variables) => {
+      const msg = extractApiErrorMessage(error, "Unable to update course status.");
+      toast.error(msg);
+      const serverCourse = coursesResponse?.data?.find(
+        (item) => item.id === variables.id,
+      );
+      if (serverCourse) {
+        setCourseList((prev) =>
+          prev.map((item) =>
+            item.id === variables.id
+              ? { ...item, status: mapStatusLabel(serverCourse.status) }
+              : item,
+          ),
+        );
+      }
+    },
+    onSettled: () => {
+      setUpdatingCourseId(null);
+    },
+  });
 
   const handleAddFilter = useCallback((key: string, value: string) => {
     if (key === "search") {
@@ -184,13 +313,20 @@ const Course: React.FC<CourseProps> = ({
 
   const handleCourseStatusChange = useCallback(
     (targetCourse: CourseItem, nextStatus: CoursePublishStatus) => {
+      if (targetCourse.status === nextStatus) return;
+
       setCourseList((prev) =>
         prev.map((item) =>
           item.id === targetCourse.id ? { ...item, status: nextStatus } : item,
         ),
       );
+
+      updateStatusMutation.mutate({
+        id: targetCourse.id,
+        status: mapStatusToApi(nextStatus),
+      });
     },
-    [],
+    [updateStatusMutation],
   );
 
   const handleEditCourseClick = useCallback(
@@ -214,7 +350,8 @@ const Course: React.FC<CourseProps> = ({
         !q ||
         item.title.toLowerCase().includes(q) ||
         item.language.toLowerCase().includes(q) ||
-        item.level.toLowerCase().includes(q);
+        item.level.toLowerCase().includes(q) ||
+        (item.description?.toLowerCase().includes(q) ?? false);
       return matchesTab && matchesQuery;
     });
   }, [courseList, searchQuery, activeTab]);
@@ -317,12 +454,19 @@ const Course: React.FC<CourseProps> = ({
           </div>
         </div>
 
-        <Foundations
-          className="mt-5"
-          courses={filteredCourses}
-          onEditCourse={handleEditCourseClick}
-          onStatusChange={handleCourseStatusChange}
-        />
+        {isLoading && !propCourses ? (
+          <div className="mt-5 rounded-xl border border-[#ECE8F3] bg-white p-8 text-center font-inter text-xs text-[#817B8D]">
+            Loading courses...
+          </div>
+        ) : (
+          <Foundations
+            className="mt-5"
+            courses={filteredCourses}
+            updatingCourseId={updatingCourseId}
+            onEditCourse={handleEditCourseClick}
+            onStatusChange={handleCourseStatusChange}
+          />
+        )}
       </div>
     </section>
   );

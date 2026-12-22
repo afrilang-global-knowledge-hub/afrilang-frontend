@@ -13,6 +13,7 @@ export interface CourseItem {
   language: string;
   level: string;
   title: string;
+  description?: string;
   duration: string;
   levelsCount: number | string;
   learnersCount: number | string;
@@ -25,6 +26,7 @@ export interface FoundationsProps {
   statusOptions?: DropdownOption[];
   onEditCourse?: (course: CourseItem) => void;
   onStatusChange?: (course: CourseItem, nextStatus: CoursePublishStatus) => void;
+  updatingCourseId?: string | null;
   className?: string;
 }
 
@@ -54,6 +56,7 @@ const Foundations: React.FC<FoundationsProps> = ({
   statusOptions = DEFAULT_STATUS_OPTIONS,
   onEditCourse,
   onStatusChange,
+  updatingCourseId,
   className,
 }) => {
   if (courses.length === 0) {
@@ -74,6 +77,7 @@ const Foundations: React.FC<FoundationsProps> = ({
     >
       {courses.map((course) => {
         const badgeStyle = COURSE_STATUS_STYLES[course.status];
+        const isUpdating = updatingCourseId === course.id;
 
         return (
           <Card
@@ -108,6 +112,11 @@ const Foundations: React.FC<FoundationsProps> = ({
               <h2 className="mt-0.5 font-inter text-[15px] font-semibold text-[#27232F]">
                 {course.title}
               </h2>
+              {/* {course.description && (
+                <p className="mt-1 line-clamp-2 font-inter text-xs text-[#716B82]">
+                  {course.description}
+                </p>
+              )} */}
 
               <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-[#ECE8F3] pt-3.5">
                 <div>
@@ -149,7 +158,12 @@ const Foundations: React.FC<FoundationsProps> = ({
                 Edit course
               </button>
 
-              <div className="w-[116px]">
+              <div
+                className={cn(
+                  "w-[116px]",
+                  isUpdating && "pointer-events-none opacity-60",
+                )}
+              >
                 <Dropdown
                   options={statusOptions}
                   value={course.status}
