@@ -1,11 +1,18 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { FiPlus } from "react-icons/fi";
+import { useQuery } from "@tanstack/react-query";
 import { RoleCard } from "./Card";
 import { cn } from "../../../../lib/cn";
 import AdminUsersTable from "./AdminUsersTable";
 import { useSettingModal } from "../../../../contexts/modal-setting";
+import { useAuth } from "../../../../contexts/AuthContext";
+import {
+  AdminRoleRecord,
+  getAdminRoles,
+  GetAdminRolesResponse,
+} from "../../../../api/roles";
 
 export interface RoleDefinitionItem {
   id: string;
@@ -34,7 +41,7 @@ export interface RolesAdminProps {
 
 const DEFAULT_ROLES: RoleDefinitionItem[] = [
   {
-    id: "super-admin",
+    id: "super_admin",
     code: "SA",
     title: "Super Admin",
     description: "Complete administrative control across the platform.",
@@ -47,7 +54,7 @@ const DEFAULT_ROLES: RoleDefinitionItem[] = [
     footerText: "1 active admin",
   },
   {
-    id: "admin-content-manager",
+    id: "content_manager",
     code: "CM",
     title: "Admin / Content Manager",
     description: "Focused access for day-to-day content administration.",
@@ -59,7 +66,74 @@ const DEFAULT_ROLES: RoleDefinitionItem[] = [
     ],
     footerText: "2 active admins",
   },
+  {
+    id: "read_only",
+    code: "RO",
+    title: "Read Only",
+    description: "View-only access across portal data without modification rights.",
+    badgeText: "Read only",
+    permissions: [
+      "View users, courses, and reports",
+      "No create, edit, or delete access",
+      "No admin or payment controls",
+    ],
+    footerText: "0 active admins",
+  },
 ];
+
+const ROLE_META: Record<
+  string,
+  { code: string; badgeText: string; permissions: string[] }
+> = {
+  super_admin: {
+    code: "SA",
+    badgeText: "Full access",
+    permissions: [
+      "Manage admins and assign roles",
+      "Manage learning content and users",
+      "Review payments, access, and refunds",
+    ],
+  },
+  content_manager: {
+    code: "CM",
+    badgeText: "Limited access",
+    permissions: [
+      "Manage courses, modules, and media",
+      "View users and learning activity",
+      "No admin access or payment controls",
+    ],
+  },
+  read_only: {
+    code: "RO",
+    badgeText: "Read only",
+    permissions: [
+      "View users, courses, and reports",
+      "No create, edit, or delete access",
+      "No admin or payment controls",
+    ],
+  },
+};
+
+const formatAdminCount = (count: number): string =>
+  `${count} ${count === 1 ? "active admin" : "active admins"}`;
+
+const mapApiRoleToDefinition = (apiRole: AdminRoleRecord): RoleDefinitionItem => {
+  const fallback = DEFAULT_ROLES.find((r) => r.id === apiRole.key);
+  const meta = ROLE_META[apiRole.key];
+
+  return {
+    id: apiRole.key,
+    code: meta?.code || fallback?.code || apiRole.name.slice(0, 2).toUpperCase(),
+    title: apiRole.name || fallback?.title || apiRole.key,
+    description: apiRole.description || fallback?.description || "",
+    badgeText:
+      meta?.badgeText ||
+      fallback?.badgeText ||
+      (apiRole.locked ? "Full access" : "Limited access"),
+    permissions: meta?.permissions || fallback?.permissions || [],
+    footerText: formatAdminCount(apiRole.adminCount ?? 0),
+  };
+};
 
 const RolesAdmin: React.FC<RolesAdminProps> = ({
   eyebrow = "Access management",
@@ -67,7 +141,7 @@ const RolesAdmin: React.FC<RolesAdminProps> = ({
   subtitle = "Manage portal access and assign one of the platform's predefined roles.",
   addButtonLabel = "+ Add admin user",
   onAddAdminClick,
-  roles = DEFAULT_ROLES,
+  roles: propRoles,
   selectedRoleId: controlledSelectedRoleId,
   onSelectRole,
   className,
@@ -75,11 +149,44 @@ const RolesAdmin: React.FC<RolesAdminProps> = ({
   eyebrowColor = "text-[#3F2A66]",
   subtitleColor = "text-[#5F5952]",
 }) => {
+  const { admin } = useAuth();
+  const { toggleModal } = useSettingModal();
+
+  const currentAdminRoleKey = useMemo(() => {
+    const role = admin?.role;
+    if (!role) return "";
+    if (typeof role === "string") return role.toLowerCase();
+    return (role.key || role.name || "").toLowerCase();
+  }, [admin?.role]);
+
+  const { data: rolesResponse } = useQuery<GetAdminRolesResponse>({
+    queryKey: ["admin-roles"],
+    queryFn: () => getAdminRoles(),
+    enabled: !propRoles,
+  });
+
+  const roles = useMemo<RoleDefinitionItem[]>(() => {
+    if (propRoles) return propRoles;
+    const apiRoles = rolesResponse?.data;
+    if (!apiRoles?.length) return DEFAULT_ROLES;
+    return apiRoles.map(mapApiRoleToDefinition);
+  }, [propRoles, rolesResponse]);
+
   const [internalSelectedRoleId, setInternalSelectedRoleId] = useState<string>(
-    roles[0]?.id || "",
+    currentAdminRoleKey || roles[0]?.id || "",
   );
 
-  const activeRoleId = controlledSelectedRoleId ?? internalSelectedRoleId;
+  useEffect(() => {
+    if (controlledSelectedRoleId !== undefined) return;
+    if (currentAdminRoleKey && roles.some((r) => r.id === currentAdminRoleKey)) {
+      setInternalSelectedRoleId(currentAdminRoleKey);
+    } else if (!internalSelectedRoleId && roles[0]?.id) {
+      setInternalSelectedRoleId(roles[0].id);
+    }
+  }, [controlledSelectedRoleId, currentAdminRoleKey, roles, internalSelectedRoleId]);
+
+  const activeRoleId =
+    controlledSelectedRoleId ?? (currentAdminRoleKey || internalSelectedRoleId);
 
   const handleSelectRole = (roleId: string) => {
     if (controlledSelectedRoleId === undefined) {
@@ -87,7 +194,6 @@ const RolesAdmin: React.FC<RolesAdminProps> = ({
     }
     onSelectRole?.(roleId);
   };
-  const { toggleModal } = useSettingModal();
 
   return (
     <section className={cn("w-full", className)}>
@@ -124,7 +230,7 @@ const RolesAdmin: React.FC<RolesAdminProps> = ({
         )}
       </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {roles.map((role) => (
           <RoleCard
             key={role.id}

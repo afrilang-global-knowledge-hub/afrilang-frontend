@@ -40,7 +40,7 @@ const NAV_SECTIONS: NavSection[] = [
     items: [
       { label: "Users", href: "/users", icon: "/sidebar/users.svg" },
       { label: "Roles & Admin", href: "/roles-admin", icon: "/sidebar/ra.svg" },
-      { label: "Enrollment", href: "/enrollment", icon: "/sidebar/enrollment.svg" },
+      // { label: "Enrollment", href: "/enrollment", icon: "/sidebar/enrollment.svg" },
     ],
   },
   {

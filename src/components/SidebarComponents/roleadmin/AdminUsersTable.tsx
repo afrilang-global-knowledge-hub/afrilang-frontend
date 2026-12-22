@@ -2,7 +2,8 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BsThreeDotsVertical } from "react-icons/bs";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { useSettingModal } from "../../../../contexts/modal-setting";
 import { Card } from "./Card";
 import Dropdown, { DropdownOption } from "@/components/ui/Dropdown";
@@ -10,10 +11,16 @@ import CustomAvatar from "@/components/ui/CustomAvatar";
 import Searchbar from "@/components/ui/SearchBar";
 import Pagination from "@/components/ui/Pagination";
 import { cn } from "../../../../lib/cn";
-import { CreatedAdminRecord, getAdmins, GetAdminsResponse } from "../../../../api/roles";
+import {
+  CreatedAdminRecord,
+  getAdmins,
+  GetAdminsResponse,
+  updateAdminStatus,
+  UpdateAdminStatusResponse,
+} from "../../../../api/roles";
 import { AdminRole } from "../../../../api/auth";
 
-export type AdminRoleType = "Super Admin" | "Admin / Content Manager";
+export type AdminRoleType = "Super Admin" | "Admin / Content Manager" | "Read Only";
 export type AdminAccountStatus = "Active" | "Deactivated";
 
 export interface AdminUserTableRow {
@@ -43,6 +50,7 @@ const DEFAULT_FILTER_OPTIONS: DropdownOption[] = [
   { value: "All", label: "All admins" },
   { value: "Super Admin", label: "Super Admin" },
   { value: "Admin / Content Manager", label: "Admin / Content Manager" },
+  { value: "Read Only", label: "Read Only" },
   { value: "Active", label: "Active" },
   { value: "Deactivated", label: "Deactivated" },
 ];
@@ -52,6 +60,9 @@ const mapRoleToDisplay = (role: AdminRole): AdminRoleType => {
   const normalized = rawRole.toLowerCase();
   if (normalized === "super_admin" || normalized === "super admin") {
     return "Super Admin";
+  }
+  if (normalized === "read_only" || normalized === "read only") {
+    return "Read Only";
   }
   return "Admin / Content Manager";
 };
@@ -87,6 +98,10 @@ const ROLE_STYLES: Record<AdminRoleType, { pill: string; dot: string }> = {
     pill: "bg-[#DEEAF6] text-[#255A8F]",
     dot: "bg-[#255A8F]",
   },
+  "Read Only": {
+    pill: "bg-[#F3EFE9] text-[#6B5E4C]",
+    dot: "bg-[#6B5E4C]",
+  },
 };
 
 const STATUS_STYLES: Record<AdminAccountStatus, { pill: string; dot: string }> = {
@@ -113,6 +128,7 @@ const AdminUsersTable: React.FC<AdminUsersTableProps> = ({
   onToggleAdminStatus,
   className,
 }) => {
+  const queryClient = useQueryClient();
   const { toggleModal } = useSettingModal();
   const [page, setPage] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
@@ -124,6 +140,25 @@ const AdminUsersTable: React.FC<AdminUsersTableProps> = ({
     queryKey: ["admins"],
     queryFn: () => getAdmins(),
     enabled: !propAdmins,
+  });
+
+  const statusMutation = useMutation<
+    UpdateAdminStatusResponse,
+    Error,
+    { id: string; isActive: boolean }
+  >({
+    mutationFn: ({ id, isActive }) => updateAdminStatus(id, { isActive }),
+    onSuccess: async (response, { isActive }) => {
+      toast.success(
+        response.message ||
+          (isActive ? "Admin activated successfully" : "Admin deactivated successfully"),
+      );
+      await queryClient.invalidateQueries({ queryKey: ["admins"] });
+      await queryClient.invalidateQueries({ queryKey: ["admin-roles"] });
+    },
+    onError: (error) => {
+      toast.error(error.message || "Unable to update admin status.");
+    },
   });
 
   const admins = useMemo<AdminUserTableRow[]>(() => {
@@ -360,11 +395,22 @@ const AdminUsersTable: React.FC<AdminUsersTableProps> = ({
 
                           <button
                             type="button"
+                            disabled={statusMutation.isPending}
                             onClick={() => {
                               setOpenMenuId(null);
                               onToggleAdminStatus?.(admin);
                               if (admin.status === "Active") {
-                                toggleModal("deactivateUserModal");
+                                toggleModal("deactivateUserModal", {
+                                  id: admin.id,
+                                  fullName: admin.fullName,
+                                  email: admin.email,
+                                  isActive: true,
+                                });
+                              } else {
+                                statusMutation.mutate({
+                                  id: admin.id,
+                                  isActive: true,
+                                });
                               }
                             }}
                             className={cn(
@@ -372,6 +418,7 @@ const AdminUsersTable: React.FC<AdminUsersTableProps> = ({
                               admin.status === "Active"
                                 ? "text-[#9E2D22]"
                                 : "text-[#16623D]",
+                              statusMutation.isPending && "cursor-not-allowed opacity-60",
                             )}
                           >
                             {admin.status === "Active" ? "Deactivate" : "Activate"}

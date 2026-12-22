@@ -11,13 +11,13 @@ import Dropdown, { DropdownOption } from "@/components/ui/Dropdown";
 import { cn } from "../../../lib/cn";
 import { GoDiamond } from "react-icons/go";
 import {
+  AdminRoleKey,
   createAdmin,
   CreateAdminDTO,
   CreateAdminResponse,
-  PredefinedAdminRoleLabel,
 } from "../../../api/roles";
 
-export type PredefinedAdminRole = PredefinedAdminRoleLabel;
+export type PredefinedAdminRole = AdminRoleKey;
 
 export interface PortalInvitationFormValues {
   fullName: string;
@@ -35,8 +35,9 @@ export interface PortalInvitationProps {
 }
 
 const DEFAULT_ROLE_OPTIONS: DropdownOption[] = [
-  { value: "Admin / Content Manager", label: "Admin / Content Manager" },
-  { value: "Super Admin", label: "Super Admin" },
+  { value: "content_manager", label: "Admin / Content Manager" },
+  { value: "super_admin", label: "Super Admin" },
+  { value: "read_only", label: "Read Only" },
 ];
 
 const PortalInvitation: React.FC<PortalInvitationProps> = ({
@@ -50,14 +51,14 @@ const PortalInvitation: React.FC<PortalInvitationProps> = ({
   const [fullName, setFullName] = useState("");
   const [workEmail, setWorkEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<PredefinedAdminRole>("Admin / Content Manager");
+  const [role, setRole] = useState<PredefinedAdminRole>("content_manager");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const resetForm = () => {
     setFullName("");
     setWorkEmail("");
     setPassword("");
-    setRole("Admin / Content Manager");
+    setRole("content_manager");
     setErrorMessage(null);
   };
 
@@ -110,7 +111,7 @@ const PortalInvitation: React.FC<PortalInvitationProps> = ({
       fullName: formValues.fullName,
       email: formValues.workEmail,
       password: formValues.password,
-      predefinedRole: formValues.role,
+      role: formValues.role,
     };
 
     createAdminMutation.mutate({ dto, formValues });
@@ -230,7 +231,8 @@ const PortalInvitation: React.FC<PortalInvitationProps> = ({
                 </p>
                 <p className="mt-0.5 font-inter text-[9px] leading-relaxed text-[#817B8D]">
                   Super Admin has full administrative access. Admin / Content Manager
-                  receives limited content and user access.
+                  receives limited content and user access. Read Only has view-only
+                  access.
                 </p>
               </div>
             </div>
@@ -273,5 +275,3 @@ const PortalInvitation: React.FC<PortalInvitationProps> = ({
 };
 
 export default PortalInvitation;
-
-// bg-[#DFDCE5]/50

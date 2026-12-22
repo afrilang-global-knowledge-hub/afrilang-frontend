@@ -1,14 +1,18 @@
 "use client";
 
 import React, { useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { useSettingModal } from "../../../contexts/modal-setting";
 import { cn } from "../../../lib/cn";
 import { PiTrashFill } from "react-icons/pi";
+import { updateAdminStatus, UpdateAdminStatusResponse } from "../../../api/roles";
 
 export interface DeactivateTargetAdmin {
   id: string;
   fullName: string;
   email?: string;
+  isActive?: boolean;
 }
 
 export interface DeactivateUserProps {
@@ -20,19 +24,50 @@ const DEFAULT_ADMIN: DeactivateTargetAdmin = {
   id: "adm-1",
   fullName: "Amara Okafor",
   email: "amara.okafor@afrilang.com",
+  isActive: true,
 };
 
 const DeactivateUser: React.FC<DeactivateUserProps> = ({
   admin = DEFAULT_ADMIN,
   onConfirmDeactivate,
 }) => {
-  const { modals, toggleModal } = useSettingModal();
+  const queryClient = useQueryClient();
+  const { modals, modalData, toggleModal } = useSettingModal();
   const isOpen = Boolean(modals.deactivateUserModal);
 
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const targetAdmin = admin || DEFAULT_ADMIN;
+  const contextAdmin = modalData.deactivateUserModal as
+    DeactivateTargetAdmin | null | undefined;
+  const targetAdmin = contextAdmin || admin || DEFAULT_ADMIN;
+  const nextIsActive = targetAdmin.isActive === false ? true : false;
+
+  const statusMutation = useMutation<
+    UpdateAdminStatusResponse,
+    Error,
+    { id: string; isActive: boolean }
+  >({
+    mutationFn: ({ id, isActive }) => updateAdminStatus(id, { isActive }),
+    onSuccess: async (response) => {
+      toast.success(
+        response.message ||
+          (nextIsActive
+            ? "Admin activated successfully"
+            : "Admin deactivated successfully"),
+      );
+      await queryClient.invalidateQueries({ queryKey: ["admins"] });
+      await queryClient.invalidateQueries({ queryKey: ["admin-roles"] });
+      setErrorMessage(null);
+      toggleModal("deactivateUserModal");
+    },
+    onError: (error) => {
+      const msg = error.message || "Unable to update admin status. Please try again.";
+      setErrorMessage(msg);
+      toast.error(msg);
+    },
+  });
+
+  const isSubmitting = statusMutation.isPending;
 
   const handleToggleModal = () => {
     if (isSubmitting) return;
@@ -41,17 +76,19 @@ const DeactivateUser: React.FC<DeactivateUserProps> = ({
   };
 
   const handleConfirm = async () => {
-    setIsSubmitting(true);
     setErrorMessage(null);
 
-    try {
-      await onConfirmDeactivate?.(targetAdmin);
-      toggleModal("deactivateUserModal");
-    } catch {
-      setErrorMessage("Unable to deactivate user. Please try again.");
-    } finally {
-      setIsSubmitting(false);
+    if (onConfirmDeactivate) {
+      try {
+        await onConfirmDeactivate(targetAdmin);
+        toggleModal("deactivateUserModal");
+      } catch {
+        setErrorMessage("Unable to update admin status. Please try again.");
+      }
+      return;
     }
+
+    statusMutation.mutate({ id: targetAdmin.id, isActive: nextIsActive });
   };
 
   return (
@@ -74,19 +111,18 @@ const DeactivateUser: React.FC<DeactivateUserProps> = ({
           <PiTrashFill className="h-4 w-4 text-[#C0392B]" />
         </div>
 
-        {/* Title & Message */}
         <h2 className="mt-4 font-inter text-[15px] font-bold text-[#17141D]">
-          Deactivate User
+          {nextIsActive ? "Activate User" : "Deactivate User"}
         </h2>
         <p className="mt-1.5 font-inter text-xs text-[#716B82]">
-          Are you sure you want to deactivate {targetAdmin.fullName}?
+          Are you sure you want to {nextIsActive ? "activate" : "deactivate"}{" "}
+          {targetAdmin.fullName}?
         </p>
 
         {errorMessage && (
           <p className="mt-2.5 font-inter text-xs text-[#9E2D22]">{errorMessage}</p>
         )}
 
-        {/* Action Buttons */}
         <div className="mt-5 flex items-center justify-center gap-2.5">
           <button
             type="button"
@@ -105,11 +141,20 @@ const DeactivateUser: React.FC<DeactivateUserProps> = ({
             disabled={isSubmitting}
             onClick={handleConfirm}
             className={cn(
-              "cursor-pointer rounded-[8px] bg-[#C0392B] px-4 py-2 font-inter text-xs font-medium text-white transition-colors hover:bg-[#A93226]",
+              "cursor-pointer rounded-[8px] px-4 py-2 font-inter text-xs font-medium text-white transition-colors",
+              nextIsActive
+                ? "bg-[#16623D] hover:bg-[#124E31]"
+                : "bg-[#C0392B] hover:bg-[#A93226]",
               isSubmitting && "cursor-not-allowed opacity-60",
             )}
           >
-            {isSubmitting ? "Deactivating..." : "Deactivate"}
+            {isSubmitting
+              ? nextIsActive
+                ? "Activating..."
+                : "Deactivating..."
+              : nextIsActive
+                ? "Activate"
+                : "Deactivate"}
           </button>
         </div>
       </div>
