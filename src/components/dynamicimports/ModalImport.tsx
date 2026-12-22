@@ -11,7 +11,7 @@ const EditCourseModal = dynamic(() => import("@/components/modal/EditCourseModal
 const ModalImport = () => {
   return (
     <div>
-      <UserDetailModal />;
+      <UserDetailModal />
       <PortalInvitation />
       <DeactivateUser />
       <EnrollmentDetails />

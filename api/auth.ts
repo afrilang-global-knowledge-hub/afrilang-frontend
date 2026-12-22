@@ -8,7 +8,13 @@ export interface ApiResponseEnvelope<T> {
   timestamp: string;
 }
 
-export type AdminRole = "super_admin" | "admin" | string;
+export interface AdminRoleObject {
+  id: string;
+  key: string;
+  name: string;
+}
+
+export type AdminRole = "super_admin" | "admin" | AdminRoleObject | string;
 
 export interface AdminUser {
   id: string;

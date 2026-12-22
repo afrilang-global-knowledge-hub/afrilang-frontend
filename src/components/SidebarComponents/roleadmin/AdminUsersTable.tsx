@@ -11,6 +11,7 @@ import Searchbar from "@/components/ui/SearchBar";
 import Pagination from "@/components/ui/Pagination";
 import { cn } from "../../../../lib/cn";
 import { CreatedAdminRecord, getAdmins, GetAdminsResponse } from "../../../../api/roles";
+import { AdminRole } from "../../../../api/auth";
 
 export type AdminRoleType = "Super Admin" | "Admin / Content Manager";
 export type AdminAccountStatus = "Active" | "Deactivated";
@@ -46,8 +47,9 @@ const DEFAULT_FILTER_OPTIONS: DropdownOption[] = [
   { value: "Deactivated", label: "Deactivated" },
 ];
 
-const mapRoleToDisplay = (role: string): AdminRoleType => {
-  const normalized = role.toLowerCase();
+const mapRoleToDisplay = (role: AdminRole): AdminRoleType => {
+  const rawRole = typeof role === "string" ? role : role?.key || role?.name || "";
+  const normalized = rawRole.toLowerCase();
   if (normalized === "super_admin" || normalized === "super admin") {
     return "Super Admin";
   }

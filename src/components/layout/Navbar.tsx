@@ -5,6 +5,7 @@ import { FiMenu } from "react-icons/fi";
 import Searchbar from "../ui/SearchBar";
 import CustomAvatar from "../ui/CustomAvatar";
 import { useAuth } from "../../../contexts/AuthContext";
+import type { AdminRole } from "../../../api/auth";
 import Image from "next/image";
 
 interface NavbarProps {
@@ -13,7 +14,18 @@ interface NavbarProps {
   onNotificationClick?: () => void;
 }
 
-// const PLACEHOLDER_AVATAR_IMAGE = "/images/placeholder-admin-avatar.png";
+export const getAdminRoleLabel = (
+  role: AdminRole | null | undefined,
+  fallback = "Super admin",
+): string => {
+  if (!role) return fallback;
+
+  if (typeof role === "string") {
+    return role === "super_admin" ? "Super admin" : role;
+  }
+
+  return role.name || (role.key === "super_admin" ? "Super admin" : role.key) || fallback;
+};
 
 const Navbar: React.FC<NavbarProps> = ({
   onOpenMobileMenu,
@@ -58,8 +70,7 @@ const Navbar: React.FC<NavbarProps> = ({
   );
 
   const displayName = admin?.fullName || "Admin";
-  const displayRole =
-    admin?.role === "super_admin" ? "Super admin" : admin?.role || "Super admin";
+  const displayRole = getAdminRoleLabel(admin?.role, "Super admin");
 
   return (
     <header className="sticky top-0 z-30 flex h-[72px] w-full items-center justify-between gap-4 border-b border-[#E5E0D8] bg-white px-4 sm:px-6">
