@@ -1,12 +1,12 @@
 "use client";
 
 import React from "react";
-import { FiArrowDown, FiArrowUp, FiCheck, FiEdit2, FiPlus, FiX } from "react-icons/fi";
-// import { HiOutlineSparkles } from "react-icons/hi2";
+import { FiArrowDown, FiArrowUp, FiCheck, FiPlus, FiX } from "react-icons/fi";
 import { Card, DragGripSixDots, UnitGripSingleColumn } from "./Card";
 import { cn } from "../../../../lib/cn";
 import { PiDiamondFill } from "react-icons/pi";
 import Image from "next/image";
+import { useSettingModal } from "../../../../contexts/modal-setting";
 
 export type LevelPublishStatus = "Published" | "Unpublished" | "Draft";
 
@@ -130,6 +130,21 @@ export const LevelBlockCard: React.FC<LevelCardProps> = ({
   onDeleteUnit,
   onToggleUnitFlag,
 }) => {
+  const { toggleModal } = useSettingModal();
+
+  const handleCulturalGemButtonClick = () => {
+    onEditCulturalGem?.(level);
+    toggleModal(level.culturalGem.added ? "editGemModal" : "createUnitModal", {
+      levelId: level.id,
+      culturalGem: level.culturalGem,
+    });
+  };
+
+  const handleEditLevelClick = () => {
+    onEditLevel?.(level);
+    toggleModal("editLevelModal", { level });
+  };
+
   return (
     <Card
       bgColor="bg-white"
@@ -149,14 +164,23 @@ export const LevelBlockCard: React.FC<LevelCardProps> = ({
         </div>
 
         <div className="flex items-center gap-1.5">
-          <span
+          <button
+            type="button"
+            onClick={() =>
+              toggleModal(
+                level.status === "Published"
+                  ? "unpublishLevelModal"
+                  : "publishLevelModal",
+                { level },
+              )
+            }
             className={cn(
-              "mr-1 inline-flex items-center rounded-[6px] px-2.5 py-1 text-[11px] font-medium",
+              "mr-1 inline-flex cursor-pointer items-center rounded-[6px] px-2.5 py-1 text-[11px] font-medium transition-opacity hover:opacity-85",
               statusBadgeClass(level.status),
             )}
           >
             {level.status}
-          </span>
+          </button>
 
           <button
             type="button"
@@ -180,7 +204,7 @@ export const LevelBlockCard: React.FC<LevelCardProps> = ({
 
           <button
             type="button"
-            onClick={() => onEditLevel?.(level)}
+            onClick={handleEditLevelClick}
             className="h-7 cursor-pointer rounded-[8px] border border-[#DDD7E8] bg-white px-3 text-xs font-medium text-[#27232F] transition-colors hover:bg-[#FAF9FC]"
           >
             Edit
@@ -188,7 +212,10 @@ export const LevelBlockCard: React.FC<LevelCardProps> = ({
 
           <button
             type="button"
-            onClick={() => onDeleteLevel?.(level)}
+            onClick={() => {
+              onDeleteLevel?.(level);
+              toggleModal("deleteLevelModal", { level });
+            }}
             className="h-7 cursor-pointer rounded-[7px] bg-[#C93B2B] px-3 text-xs font-medium text-white transition-colors hover:bg-[#AE3123]"
           >
             Delete
@@ -222,7 +249,7 @@ export const LevelBlockCard: React.FC<LevelCardProps> = ({
             "flex items-center justify-between gap-3 rounded-[10px] border px-4 py-3",
             level.culturalGem.added
               ? "border-[#9281B0] bg-[#F7F5F9]"
-              : "border-[#9281B0] bg-[#F7F5F9]",
+              : "border-[#DFDCE5] bg-[#FFFFFF]",
           )}
         >
           <div className="flex items-center gap-3">
@@ -239,7 +266,7 @@ export const LevelBlockCard: React.FC<LevelCardProps> = ({
 
           <button
             type="button"
-            onClick={() => onEditCulturalGem?.(level)}
+            onClick={handleCulturalGemButtonClick}
             className="cursor-pointer text-xs font-medium text-[#4F3480] hover:underline"
           >
             {level.culturalGem.added ? "Edit" : "Add"}
@@ -278,7 +305,28 @@ export const LevelBlockCard: React.FC<LevelCardProps> = ({
                       <button
                         key={key}
                         type="button"
-                        onClick={() => onToggleUnitFlag?.(level.id, unit.id, key)}
+                        onClick={() => {
+                          onToggleUnitFlag?.(level.id, unit.id, key);
+                          if (key === "whatYoullLearn") {
+                            toggleModal("unitLearnModal", {
+                              levelId: level.id,
+                              levelTitle: level.title,
+                              unit,
+                            });
+                          } else if (key === "unitGuide") {
+                            toggleModal("unitGuideModal", {
+                              levelId: level.id,
+                              levelTitle: level.title,
+                              unit,
+                            });
+                          } else if (key === "drill") {
+                            toggleModal("unitDrillModal", {
+                              levelId: level.id,
+                              levelTitle: level.title,
+                              unit,
+                            });
+                          }
+                        }}
                         className={cn(
                           "inline-flex cursor-pointer items-center gap-1 rounded-[6px] border px-2 py-0.5 text-[11px] transition-colors",
                           active
@@ -300,14 +348,23 @@ export const LevelBlockCard: React.FC<LevelCardProps> = ({
             </div>
 
             <div className="ml-auto flex shrink-0 items-center gap-1.5">
-              <span
+              <button
+                type="button"
+                onClick={() =>
+                  toggleModal(
+                    unit.status === "Published"
+                      ? "unpublishUnitModal"
+                      : "publishUnitModal",
+                    { levelId: level.id, unit },
+                  )
+                }
                 className={cn(
-                  "mr-2 inline-flex items-center rounded-[6px] px-3 py-1.5 text-[11px] font-medium",
+                  "mr-2 inline-flex cursor-pointer items-center rounded-[6px] px-3 py-1.5 text-[11px] font-medium transition-opacity hover:opacity-85",
                   statusBadgeClass(unit.status),
                 )}
               >
                 {unit.status}
-              </span>
+              </button>
 
               <button
                 type="button"
@@ -328,10 +385,12 @@ export const LevelBlockCard: React.FC<LevelCardProps> = ({
               >
                 <FiArrowDown className="h-3.5 w-3.5" />
               </button>
-
               <button
                 type="button"
-                onClick={() => onEditUnit?.(level, unit)}
+                onClick={() => {
+                  onEditUnit?.(level, unit);
+                  toggleModal("editUnitModal", { levelId: level.id, unit });
+                }}
                 aria-label={`Edit ${unit.title}`}
                 className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-[5px] border border-[#E5E0EE] bg-white text-[#4F3480] hover:bg-[#FAF9FC]"
               >
@@ -347,7 +406,10 @@ export const LevelBlockCard: React.FC<LevelCardProps> = ({
 
               <button
                 type="button"
-                onClick={() => onDeleteUnit?.(level, unit)}
+                onClick={() => {
+                  onDeleteUnit?.(level, unit);
+                  toggleModal("deleteUnitModal", { levelId: level.id, unit });
+                }}
                 aria-label={`Delete ${unit.title}`}
                 className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-[6px] bg-[#C93B2B] text-white hover:bg-[#AE3123]"
               >
