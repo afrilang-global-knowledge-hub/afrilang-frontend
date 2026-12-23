@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { FiTrash2 } from "react-icons/fi";
 import { Card } from "./Card";
 import Dropdown, { DropdownOption } from "@/components/ui/Dropdown";
 import { cn } from "../../../../lib/cn";
@@ -25,6 +26,7 @@ export interface FoundationsProps {
   courses: CourseItem[];
   statusOptions?: DropdownOption[];
   onEditCourse?: (course: CourseItem) => void;
+  onDeleteCourse?: (course: CourseItem) => void;
   onStatusChange?: (course: CourseItem, nextStatus: CoursePublishStatus) => void;
   updatingCourseId?: string | null;
   className?: string;
@@ -55,6 +57,7 @@ const Foundations: React.FC<FoundationsProps> = ({
   courses,
   statusOptions = DEFAULT_STATUS_OPTIONS,
   onEditCourse,
+  onDeleteCourse,
   onStatusChange,
   updatingCourseId,
   className,
@@ -92,18 +95,34 @@ const Foundations: React.FC<FoundationsProps> = ({
                   {course.code}
                 </div>
 
-                <span
-                  className={cn(
-                    "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium",
-                    badgeStyle.pill,
-                  )}
-                >
+                <div className="flex items-center gap-2">
                   <span
-                    aria-hidden="true"
-                    className={cn("h-1.5 w-1.5 rounded-full", badgeStyle.dot)}
-                  />
-                  {course.status}
-                </span>
+                    className={cn(
+                      "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium",
+                      badgeStyle.pill,
+                    )}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={cn("h-1.5 w-1.5 rounded-full", badgeStyle.dot)}
+                    />
+                    {course.status}
+                  </span>
+
+                  <button
+                    type="button"
+                    onClick={() => onDeleteCourse?.(course)}
+                    disabled={isUpdating}
+                    aria-label={`Delete ${course.title}`}
+                    title="Delete course"
+                    className={cn(
+                      "flex h-7 w-7 cursor-pointer items-center justify-center rounded-[7px] border border-[#E5E0EE] text-[#817B8D] transition-colors hover:border-[#F3C6C2] hover:bg-[#FDECEC] hover:text-[#9E2D22]",
+                      isUpdating && "pointer-events-none opacity-50",
+                    )}
+                  >
+                    <FiTrash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               </div>
 
               <p className="mt-3.5 font-inter text-[11px] text-[#817B8D]">

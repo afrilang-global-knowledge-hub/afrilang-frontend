@@ -86,6 +86,15 @@ export interface CourseRecord {
   updatedAt?: string;
 }
 
+export interface CourseStatsData {
+  total: number;
+  draft: number;
+  published: number;
+  archived: number;
+}
+
+export type GetCourseStatsResponse = ApiResponseEnvelope<CourseStatsData>;
+
 export interface GetCoursesParams {
   page?: number;
   limit?: number;
@@ -100,6 +109,7 @@ export type GetCoursesResponse = ApiResponseEnvelope<CourseRecord[]> & {
 
 export type CreateCourseResponse = ApiResponseEnvelope<CourseRecord>;
 export type UpdateCourseResponse = ApiResponseEnvelope<CourseRecord>;
+export type DeleteCourseResponse = ApiResponseEnvelope<{ id?: string } | null>;
 
 /**
  * Fetch available languages.
@@ -112,6 +122,14 @@ export const getLanguages = async (params?: {
   return await axiosServices.get<GetLanguagesResponse>("/api/admin/languages", {
     params,
   });
+};
+
+/**
+ * Fetch course stats summary.
+ * Endpoint: GET /api/admin/courses/stats
+ */
+export const getCourseStats = async (): Promise<GetCourseStatsResponse> => {
+  return await axiosServices.get<GetCourseStatsResponse>("/api/admin/courses/stats");
 };
 
 /**
@@ -148,4 +166,12 @@ export const updateCourse = async (
     `/api/admin/courses/${id}`,
     payload,
   );
+};
+
+/**
+ * Delete a course.
+ * Endpoint: DELETE /api/admin/courses/:id
+ */
+export const deleteCourse = async (id: string): Promise<DeleteCourseResponse> => {
+  return await axiosServices.delete<DeleteCourseResponse>(`/api/admin/courses/${id}`);
 };

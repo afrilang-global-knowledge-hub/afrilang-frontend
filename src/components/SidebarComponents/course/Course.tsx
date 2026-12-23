@@ -14,6 +14,10 @@ import {
   CourseStatusEnum,
   getCourses,
   GetCoursesResponse,
+  getCourseStats,
+  GetCourseStatsResponse,
+  getLanguages,
+  GetLanguagesResponse,
   updateCourse,
 } from "../../../../api/course";
 
@@ -43,6 +47,7 @@ export interface CourseProps {
   createButtonLabel?: string;
   onCreateCourseClick?: () => void;
   onEditCourse?: (course: CourseItem) => void;
+  onDeleteCourse?: (course: CourseItem) => void;
   metrics?: CourseMetricItem[];
   courses?: CourseItem[];
   className?: string;
@@ -60,8 +65,8 @@ const DEFAULT_COURSE_METRICS: CourseMetricItem[] = [
   {
     id: "all-courses",
     title: "All courses",
-    value: "148",
-    subtitle: "Across African languages",
+    value: "—",
+    subtitle: "Across 0 African languages",
     valueColor: "text-[#4F3480]",
     titleColor: "text-[#6B7280]",
     subtitleColor: "text-[#8D867E]",
@@ -69,7 +74,7 @@ const DEFAULT_COURSE_METRICS: CourseMetricItem[] = [
   {
     id: "published",
     title: "Published",
-    value: "132",
+    value: "—",
     subtitle: "Available to learners",
     valueColor: "text-[#4F3480]",
     titleColor: "text-[#6B7280]",
@@ -78,7 +83,7 @@ const DEFAULT_COURSE_METRICS: CourseMetricItem[] = [
   {
     id: "drafts",
     title: "Drafts",
-    value: "11",
+    value: "—",
     subtitle: "Awaiting completion",
     valueColor: "text-[#4F3480]",
     titleColor: "text-[#6B7280]",
@@ -87,7 +92,7 @@ const DEFAULT_COURSE_METRICS: CourseMetricItem[] = [
   {
     id: "archived",
     title: "Archived",
-    value: "5",
+    value: "—",
     subtitle: "Hidden from course listings",
     valueColor: "text-[#4F3480]",
     titleColor: "text-[#6B7280]",
@@ -234,7 +239,8 @@ const Course: React.FC<CourseProps> = ({
   createButtonLabel = "Create course",
   onCreateCourseClick,
   onEditCourse,
-  metrics = DEFAULT_COURSE_METRICS,
+  onDeleteCourse,
+  metrics: propMetrics,
   courses: propCourses,
   className,
   headingColor = "text-[#211D19]",
@@ -244,11 +250,69 @@ const Course: React.FC<CourseProps> = ({
   const queryClient = useQueryClient();
   const { toggleModal } = useSettingModal();
 
+  const { data: statsResponse } = useQuery<GetCourseStatsResponse>({
+    queryKey: ["admin-course-stats"],
+    queryFn: () => getCourseStats(),
+    enabled: !propMetrics,
+  });
+
+  const { data: languagesResponse } = useQuery<GetLanguagesResponse>({
+    queryKey: ["admin-languages"],
+    queryFn: () => getLanguages({ page: 1, limit: 100 }),
+    enabled: !propMetrics,
+  });
+
   const { data: coursesResponse, isLoading } = useQuery<GetCoursesResponse>({
     queryKey: ["admin-courses"],
     queryFn: () => getCourses({ page: 1, limit: 50 }),
     enabled: !propCourses,
   });
+
+  const languageCount = useMemo<number>(() => {
+    const activeLanguages = (languagesResponse?.data ?? []).filter(
+      (lang) => lang.isActive,
+    );
+    if (activeLanguages.length > 0) {
+      return activeLanguages.length;
+    }
+    return languagesResponse?.meta?.total ?? languagesResponse?.data?.length ?? 0;
+  }, [languagesResponse]);
+
+  const resolvedMetrics = useMemo<CourseMetricItem[]>(() => {
+    const languageSubtitle = `Across ${languageCount.toLocaleString()} African languages`;
+
+    if (propMetrics) {
+      return propMetrics.map((metric): CourseMetricItem =>
+        metric.id === "all-courses" ? { ...metric, subtitle: languageSubtitle } : metric,
+      );
+    }
+
+    const stats = statsResponse?.data;
+    if (!stats) {
+      return DEFAULT_COURSE_METRICS.map((metric): CourseMetricItem =>
+        metric.id === "all-courses" ? { ...metric, subtitle: languageSubtitle } : metric,
+      );
+    }
+
+    return DEFAULT_COURSE_METRICS.map((metric): CourseMetricItem => {
+      switch (metric.id) {
+        case "all-courses":
+          return {
+            ...metric,
+            value: stats.total.toLocaleString(),
+            subtitle: languageSubtitle,
+          };
+        case "published":
+          return { ...metric, value: stats.published.toLocaleString() };
+        case "drafts":
+          return { ...metric, value: stats.draft.toLocaleString() };
+        case "archived":
+          return { ...metric, value: stats.archived.toLocaleString() };
+        default:
+          return metric;
+      }
+    });
+  }, [propMetrics, statsResponse, languageCount]);
 
   const apiCourses = useMemo<CourseItem[]>(() => {
     if (propCourses) return propCourses;
@@ -276,7 +340,11 @@ const Course: React.FC<CourseProps> = ({
     },
     onSuccess: async (response) => {
       toast.success(response.message || "Course status updated");
-      await queryClient.invalidateQueries({ queryKey: ["admin-courses"] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["admin-courses"] }),
+        queryClient.invalidateQueries({ queryKey: ["admin-course-stats"] }),
+        queryClient.invalidateQueries({ queryKey: ["admin-languages"] }),
+      ]);
     },
     onError: (error: unknown, variables) => {
       const msg = extractApiErrorMessage(error, "Unable to update course status.");
@@ -335,6 +403,14 @@ const Course: React.FC<CourseProps> = ({
       toggleModal("editCourseModal", { course });
     },
     [onEditCourse, toggleModal],
+  );
+
+  const handleDeleteCourseClick = useCallback(
+    (course: CourseItem) => {
+      onDeleteCourse?.(course);
+      toggleModal("deleteCourseModal", { course });
+    },
+    [onDeleteCourse, toggleModal],
   );
 
   const handleCreateClick = useCallback(() => {
@@ -396,7 +472,7 @@ const Course: React.FC<CourseProps> = ({
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {metrics.map((metric) => (
+        {resolvedMetrics.map((metric) => (
           <CourseMetricCard
             key={metric.id}
             title={metric.title}
@@ -464,6 +540,7 @@ const Course: React.FC<CourseProps> = ({
             courses={filteredCourses}
             updatingCourseId={updatingCourseId}
             onEditCourse={handleEditCourseClick}
+            onDeleteCourse={handleDeleteCourseClick}
             onStatusChange={handleCourseStatusChange}
           />
         )}
