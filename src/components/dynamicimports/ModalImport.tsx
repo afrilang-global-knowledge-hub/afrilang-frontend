@@ -8,6 +8,7 @@ const EnrollmentDetails = dynamic(() => import("@/components/modal/EnrollmentDet
 const CreateCourseModal = dynamic(() => import("@/components/modal/CreateCourseModal"));
 const EditCourseModal = dynamic(() => import("@/components/modal/EditCourseModal"));
 const DeleteCourseModal = dynamic(() => import("@/components/modal/DeleteCourseModal"));
+const CreateLevelModal = dynamic(() => import("@/components/modal/CreateLevelModal"));
 
 const ModalImport = () => {
   return (
@@ -19,6 +20,7 @@ const ModalImport = () => {
       <CreateCourseModal />
       <EditCourseModal />
       <DeleteCourseModal />
+      <CreateLevelModal />
     </div>
   );
 };
