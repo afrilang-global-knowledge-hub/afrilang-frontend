@@ -1,18 +1,52 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { FiUpload } from "react-icons/fi";
+import { toast } from "sonner";
 import { useSettingModal } from "../../../contexts/modal-setting";
+import { updateUnit, type ChapterUnitRecord } from "../../../api/levelsUnits";
 import { cn } from "../../../lib/cn";
 
 export interface UnpublishUnitModalProps {
-  onConfirmUnpublish?: (levelId: string, unitId: string) => Promise<void> | void;
+  onConfirmUnpublish?: (
+    levelId: string,
+    unitId: string,
+    updatedUnit?: ChapterUnitRecord,
+  ) => Promise<void> | void;
 }
+
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+const extractErrorMessage = (error: unknown, fallback: string): string => {
+  if (typeof error === "object" && error !== null) {
+    const axiosLike = error as {
+      response?: { status?: number; data?: { message?: string } };
+      message?: string;
+    };
+    if (axiosLike.response?.status === 401) {
+      return (
+        axiosLike.response.data?.message ||
+        "Session expired or unauthorized (401). Please sign in again."
+      );
+    }
+    if (axiosLike.response?.data?.message) {
+      return axiosLike.response.data.message;
+    }
+    if (axiosLike.message) {
+      return axiosLike.message;
+    }
+  }
+  if (error instanceof Error && error.message) {
+    return error.message;
+  }
+  return fallback;
+};
 
 const UnpublishUnitModal: React.FC<UnpublishUnitModalProps> = ({
   onConfirmUnpublish,
 }) => {
-  const { modals, modalData, closeModal } = useSettingModal();
+  const { modals, modalData, closeModal, toggleModal } = useSettingModal();
   const isOpen = Boolean(modals.unpublishUnitModal);
 
   const modalPayload = modalData.unpublishUnitModal as
@@ -30,6 +64,12 @@ const UnpublishUnitModal: React.FC<UnpublishUnitModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (isOpen) {
+      setErrorMessage(null);
+    }
+  }, [isOpen, activeUnitId]);
+
   const handleClose = () => {
     if (isSubmitting) return;
     setErrorMessage(null);
@@ -37,13 +77,38 @@ const UnpublishUnitModal: React.FC<UnpublishUnitModalProps> = ({
   };
 
   const handleConfirm = async () => {
+    if (!activeUnitId || !UUID_REGEX.test(activeUnitId)) {
+      const msg = "Missing or invalid unit ID. Unable to unpublish unit.";
+      setErrorMessage(msg);
+      toast.error(msg);
+      return;
+    }
+
     setIsSubmitting(true);
     setErrorMessage(null);
     try {
-      await onConfirmUnpublish?.(activeLevelId, activeUnitId);
+      const response = await updateUnit(activeUnitId, { status: "DRAFT" });
+      const updatedUnit = response?.data;
+
+      await onConfirmUnpublish?.(activeLevelId, activeUnitId, updatedUnit);
+
+      toggleModal("unpublishUnitModal", {
+        levelId: activeLevelId,
+        unit: modalPayload?.unit,
+        updatedUnit,
+        submitted: true,
+        submittedAt: Date.now(),
+      });
+
+      toast.success(response?.message || "Unit unpublished successfully.");
       handleClose();
-    } catch {
-      setErrorMessage("Unable to unpublish unit. Please try again.");
+    } catch (error) {
+      const msg = extractErrorMessage(
+        error,
+        "Unable to unpublish unit. Please try again.",
+      );
+      setErrorMessage(msg);
+      toast.error(msg);
     } finally {
       setIsSubmitting(false);
     }

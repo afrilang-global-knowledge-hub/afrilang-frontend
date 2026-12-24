@@ -5,10 +5,17 @@ import Dropdown, { DropdownOption } from "@/components/ui/Dropdown";
 import { Card } from "./Card";
 import { cn } from "../../../../lib/cn";
 
+export interface CourseCountsSummary {
+  chapters: number;
+  units: number;
+  exercises: number;
+}
+
 export interface CourseOptionItem {
   id: string;
   code: string;
   title: string;
+  counts?: CourseCountsSummary;
 }
 
 export interface LevelOneProps {
@@ -39,6 +46,10 @@ const LevelOne: React.FC<LevelOneProps> = ({
     () => courses.map((c) => ({ value: c.id, label: c.title })),
     [courses],
   );
+
+  const displayLevelsCount = currentCourse?.counts?.chapters ?? levelsCount;
+  const displayUnitsCount = currentCourse?.counts?.units ?? unitsCount;
+  const displayPublishedCount = currentCourse?.counts?.exercises ?? publishedCount;
 
   return (
     <Card
@@ -78,15 +89,17 @@ const LevelOne: React.FC<LevelOneProps> = ({
         <div className="flex items-center gap-5 text-center">
           <div>
             <p className="text-[10px] text-[#817B8D]">Levels</p>
-            <p className="text-xs font-semibold text-[#4F3480]">{levelsCount}</p>
+            <p className="text-xs font-semibold text-[#4F3480]">{displayLevelsCount}</p>
           </div>
           <div>
             <p className="text-[10px] text-[#817B8D]">Units</p>
-            <p className="text-xs font-semibold text-[#4F3480]">{unitsCount}</p>
+            <p className="text-xs font-semibold text-[#4F3480]">{displayUnitsCount}</p>
           </div>
           <div>
             <p className="text-[10px] text-[#817B8D]">Published</p>
-            <p className="text-xs font-semibold text-[#4F3480]">{publishedCount}</p>
+            <p className="text-xs font-semibold text-[#4F3480]">
+              {displayPublishedCount}
+            </p>
           </div>
         </div>
       </div>

@@ -2,15 +2,29 @@
 
 import React, { useState } from "react";
 import { FiUpload } from "react-icons/fi";
+import { toast } from "sonner";
 import { useSettingModal } from "../../../contexts/modal-setting";
+import { updateChapter, type ChapterRecord } from "../../../api/levelsUnits";
 import { cn } from "../../../lib/cn";
 
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export interface PublishLevelModalResult {
+  levelId: string;
+  status: "PUBLISHED";
+  updatedChapter?: ChapterRecord;
+}
+
 export interface PublishLevelModalProps {
-  onConfirmPublish?: (levelId: string) => Promise<void> | void;
+  onConfirmPublish?: (
+    levelId: string,
+    result?: PublishLevelModalResult,
+  ) => Promise<void> | void;
 }
 
 const PublishLevelModal: React.FC<PublishLevelModalProps> = ({ onConfirmPublish }) => {
-  const { modals, modalData, closeModal } = useSettingModal();
+  const { modals, modalData, closeModal, toggleModal } = useSettingModal();
   const isOpen = Boolean(modals.publishLevelModal);
 
   const modalPayload = modalData.publishLevelModal as
@@ -29,13 +43,45 @@ const PublishLevelModal: React.FC<PublishLevelModalProps> = ({ onConfirmPublish 
   };
 
   const handleConfirm = async () => {
+    if (!activeLevelId || !UUID_REGEX.test(activeLevelId)) {
+      const msg = "Missing or invalid level ID from server.";
+      setErrorMessage(msg);
+      toast.error(msg);
+      return;
+    }
+
     setIsSubmitting(true);
     setErrorMessage(null);
     try {
-      await onConfirmPublish?.(activeLevelId);
+      const response = await updateChapter(activeLevelId, {
+        status: "PUBLISHED",
+      });
+      const updatedChapter = response?.data;
+      const result: PublishLevelModalResult = {
+        levelId: activeLevelId,
+        status: "PUBLISHED",
+        updatedChapter,
+      };
+
+      if (onConfirmPublish) {
+        await onConfirmPublish(activeLevelId, result);
+      } else {
+        toggleModal("publishLevelModal", {
+          level: modalPayload?.level,
+          submitted: true,
+          updatedChapter,
+        });
+      }
+
+      toast.success(response?.message || "Level published successfully.");
       handleClose();
-    } catch {
-      setErrorMessage("Unable to publish level. Please try again.");
+    } catch (error) {
+      const msg =
+        error instanceof Error && error.message
+          ? error.message
+          : "Unable to publish level. Please try again.";
+      setErrorMessage(msg);
+      toast.error(msg);
     } finally {
       setIsSubmitting(false);
     }

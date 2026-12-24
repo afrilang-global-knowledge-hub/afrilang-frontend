@@ -32,6 +32,7 @@ interface CustomTextInputProps {
   rightChild?: ReactNode;
   max?: string | number;
   min?: string | number;
+  maxLength?: number;
   step?: string | number;
   isEmailInput?: boolean;
   onEmailVerifyClick?: () => void;
@@ -64,6 +65,7 @@ const CustomTextInput: React.FC<CustomTextInputProps> = ({
   rightChild,
   max,
   min,
+  maxLength,
   step,
   isEmailInput = false,
   onEmailVerifyClick,
@@ -116,6 +118,7 @@ const CustomTextInput: React.FC<CustomTextInputProps> = ({
           readOnly={!onChange}
           min={min}
           max={max}
+          maxLength={maxLength}
           step={step}
         />
 

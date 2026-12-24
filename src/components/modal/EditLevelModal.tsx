@@ -3,21 +3,27 @@
 import React, { useEffect, useState } from "react";
 import { IoClose } from "react-icons/io5";
 import { useSettingModal } from "../../../contexts/modal-setting";
+import { updateChapter, type ChapterRecord } from "../../../api/levelsUnits";
 import CustomTextInput from "../ui/customtextinput";
 import CustomTextarea from "../ui/CustomTextarea";
 import { cn } from "../../../lib/cn";
+
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export interface EditLevelModalData {
   id: string;
   title: string;
   subtitle?: string;
+  passingPercentage?: number;
 }
 
 export interface EditLevelFormValues {
   levelId: string;
   title: string;
   description: string;
-  internalNotes: string;
+  passingPercentage: number;
+  updatedChapter?: ChapterRecord;
 }
 
 export interface EditLevelModalProps {
@@ -25,24 +31,39 @@ export interface EditLevelModalProps {
 }
 
 const EditLevelModal: React.FC<EditLevelModalProps> = ({ onSaveLevel }) => {
-  const { modals, modalData, closeModal } = useSettingModal();
+  const { modals, modalData, closeModal, toggleModal } = useSettingModal();
   const isOpen = Boolean(modals.editLevelModal);
 
-  const activeLevel = modalData.editLevelModal?.level as EditLevelModalData | undefined;
+  const editPayload = modalData.editLevelModal as
+    | {
+        level?: EditLevelModalData;
+        updatedChapter?: ChapterRecord;
+      }
+    | undefined;
+
+  const activeLevel = editPayload?.level;
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [internalNotes, setInternalNotes] = useState("");
+  const [passingPercentage, setPassingPercentage] = useState<string>("0");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
-    setTitle(activeLevel?.title ?? "");
-    setDescription(activeLevel?.subtitle ?? "");
-    setInternalNotes("");
+
+    const currentPercentage =
+      activeLevel?.passingPercentage ??
+      editPayload?.updatedChapter?.passingPercentage ??
+      0;
+
+    setTitle(activeLevel?.title ?? editPayload?.updatedChapter?.title ?? "");
+    setDescription(
+      activeLevel?.subtitle ?? editPayload?.updatedChapter?.description ?? "",
+    );
+    setPassingPercentage(String(currentPercentage));
     setErrorMessage(null);
-  }, [isOpen, activeLevel]);
+  }, [isOpen, activeLevel, editPayload?.updatedChapter]);
 
   const handleClose = () => {
     if (isSubmitting) return;
@@ -55,8 +76,24 @@ const EditLevelModal: React.FC<EditLevelModalProps> = ({ onSaveLevel }) => {
 
     if (!activeLevel) return;
 
-    if (!title.trim()) {
+    if (!activeLevel.id || !UUID_REGEX.test(activeLevel.id)) {
+      setErrorMessage("Missing or invalid level ID from server.");
+      return;
+    }
+
+    const trimmedTitle = title.trim();
+    if (!trimmedTitle) {
       setErrorMessage("Please enter a level title.");
+      return;
+    }
+
+    const parsedPercentage = Number(passingPercentage);
+    if (
+      Number.isNaN(parsedPercentage) ||
+      parsedPercentage < 0 ||
+      parsedPercentage > 100
+    ) {
+      setErrorMessage("Passing percentage must be between 0 and 100.");
       return;
     }
 
@@ -64,12 +101,36 @@ const EditLevelModal: React.FC<EditLevelModalProps> = ({ onSaveLevel }) => {
     setErrorMessage(null);
 
     try {
-      await onSaveLevel?.({
-        levelId: activeLevel.id,
-        title: title.trim(),
-        description: description.trim(),
-        internalNotes: internalNotes.trim(),
+      const trimmedDescription = description.trim();
+      const response = await updateChapter(activeLevel.id, {
+        title: trimmedTitle,
+        description: trimmedDescription || undefined,
+        passingPercentage: parsedPercentage,
       });
+
+      const updatedChapter = response?.data;
+
+      if (onSaveLevel) {
+        await onSaveLevel({
+          levelId: activeLevel.id,
+          title: trimmedTitle,
+          description: trimmedDescription,
+          passingPercentage: parsedPercentage,
+          updatedChapter,
+        });
+      } else {
+        toggleModal("editLevelModal", {
+          level: {
+            ...activeLevel,
+            title: updatedChapter?.title ?? trimmedTitle,
+            subtitle: updatedChapter?.description ?? trimmedDescription,
+            passingPercentage: updatedChapter?.passingPercentage ?? parsedPercentage,
+          },
+          submitted: true,
+          updatedChapter,
+        });
+      }
+
       handleClose();
     } catch {
       setErrorMessage("Unable to save changes. Please try again.");
@@ -147,18 +208,20 @@ const EditLevelModal: React.FC<EditLevelModalProps> = ({ onSaveLevel }) => {
               inputClassName="h-auto leading-relaxed px-3.5 py-2.5 text-xs text-[#27232F] placeholder:text-[#817B8D]/70"
             />
 
-            <CustomTextarea
-              id="edit-level-internal-notes"
-              label="Internal notes"
-              rows={4}
-              value={internalNotes}
-              onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
-                setInternalNotes(e.target.value)
+            <CustomTextInput
+              id="edit-level-passing-percentage"
+              label="Passing percentage"
+              type="number"
+              min={0}
+              max={100}
+              value={passingPercentage}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                setPassingPercentage(e.target.value)
               }
-              placeholder="Optional production notes for your content team..."
+              placeholder="0 - 100"
               labelClassName="mb-1 text-xs font-medium text-[#27232F]"
-              textareaClassName="rounded-[8px] border-[#D3CCDF] bg-white focus-within:border-[#4F3480]"
-              inputClassName="h-auto leading-relaxed px-3.5 py-2.5 text-xs text-[#27232F] placeholder:text-[#817B8D]/70"
+              inputClassName="rounded-[8px] border-[#D3CCDF] focus-within:border-[#4F3480] focus-within:ring-[#4F3480] [&_input]:h-10 [&_input]:px-3.5 [&_input]:text-xs"
+              placeholderColor="placeholder:text-[#817B8D]/70"
             />
 
             {errorMessage && (

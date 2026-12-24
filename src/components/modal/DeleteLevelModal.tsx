@@ -2,15 +2,29 @@
 
 import React, { useState } from "react";
 import { FiTrash2 } from "react-icons/fi";
+import { toast } from "sonner";
 import { useSettingModal } from "../../../contexts/modal-setting";
+import { deleteChapter, type DeleteChapterResponse } from "../../../api/levelsUnits";
 import { cn } from "../../../lib/cn";
 
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export interface DeleteLevelModalResult {
+  levelId: string;
+  deleted: true;
+  response?: DeleteChapterResponse;
+}
+
 export interface DeleteLevelModalProps {
-  onConfirmDelete?: (levelId: string) => Promise<void> | void;
+  onConfirmDelete?: (
+    levelId: string,
+    result?: DeleteLevelModalResult,
+  ) => Promise<void> | void;
 }
 
 const DeleteLevelModal: React.FC<DeleteLevelModalProps> = ({ onConfirmDelete }) => {
-  const { modals, modalData, closeModal } = useSettingModal();
+  const { modals, modalData, closeModal, toggleModal } = useSettingModal();
   const isOpen = Boolean(modals.deleteLevelModal);
 
   const modalPayload = modalData.deleteLevelModal as
@@ -29,13 +43,44 @@ const DeleteLevelModal: React.FC<DeleteLevelModalProps> = ({ onConfirmDelete }) 
   };
 
   const handleConfirm = async () => {
+    if (!activeLevelId || !UUID_REGEX.test(activeLevelId)) {
+      const msg = "Missing or invalid level ID from server.";
+      setErrorMessage(msg);
+      toast.error(msg);
+      return;
+    }
+
     setIsSubmitting(true);
     setErrorMessage(null);
+
     try {
-      await onConfirmDelete?.(activeLevelId);
+      const response = await deleteChapter(activeLevelId);
+
+      const result: DeleteLevelModalResult = {
+        levelId: activeLevelId,
+        deleted: true,
+        response,
+      };
+
+      if (onConfirmDelete) {
+        await onConfirmDelete(activeLevelId, result);
+      } else {
+        toggleModal("deleteLevelModal", {
+          level: modalPayload?.level,
+          submitted: true,
+          deletedLevelId: activeLevelId,
+        });
+      }
+
+      toast.success(response?.message || "Level deleted successfully.");
       handleClose();
-    } catch {
-      setErrorMessage("Unable to delete level. Please try again.");
+    } catch (error) {
+      const msg =
+        error instanceof Error && error.message
+          ? error.message
+          : "Unable to delete level. Please try again.";
+      setErrorMessage(msg);
+      toast.error(msg);
     } finally {
       setIsSubmitting(false);
     }

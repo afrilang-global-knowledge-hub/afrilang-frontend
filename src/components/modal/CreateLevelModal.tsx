@@ -2,7 +2,9 @@
 
 import React, { useEffect, useState } from "react";
 import { IoClose } from "react-icons/io5";
+import { toast } from "sonner";
 import { useSettingModal } from "../../../contexts/modal-setting";
+import { createChapter, type ChapterRecord } from "../../../api/levelsUnits";
 import CustomTextInput from "../ui/customtextinput";
 import CustomTextarea from "../ui/CustomTextarea";
 import { cn } from "../../../lib/cn";
@@ -11,7 +13,8 @@ export interface CreateLevelFormValues {
   courseId: string;
   title: string;
   description: string;
-  internalNotes: string;
+  passingPercentage: number;
+  createdChapter?: ChapterRecord;
 }
 
 export interface CreateLevelModalProps {
@@ -23,7 +26,7 @@ const CreateLevelModal: React.FC<CreateLevelModalProps> = ({
   courseId: propCourseId,
   onCreateLevel,
 }) => {
-  const { modals, modalData, toggleModal } = useSettingModal();
+  const { modals, modalData, closeModal, toggleModal } = useSettingModal();
   const isOpen = Boolean(modals.createLevelModal);
 
   const contextCourseId = modalData.createLevelModal?.courseId as string | undefined;
@@ -31,7 +34,7 @@ const CreateLevelModal: React.FC<CreateLevelModalProps> = ({
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [internalNotes, setInternalNotes] = useState("");
+  const [passingPercentage, setPassingPercentage] = useState("0");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -39,37 +42,89 @@ const CreateLevelModal: React.FC<CreateLevelModalProps> = ({
     if (!isOpen) return;
     setTitle("");
     setDescription("");
-    setInternalNotes("");
+    setPassingPercentage("0");
     setErrorMessage(null);
   }, [isOpen]);
 
   const handleClose = () => {
     if (isSubmitting) return;
     setErrorMessage(null);
-    toggleModal("createLevelModal");
+    closeModal("createLevelModal");
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    if (!title.trim()) {
-      setErrorMessage("Please enter a level title.");
+    const trimmedTitle = title.trim();
+    if (!trimmedTitle) {
+      const msg = "Please enter a level title.";
+      setErrorMessage(msg);
+      toast.error(msg);
+      return;
+    }
+
+    if (!activeCourseId) {
+      const msg = "Missing course ID. Please select a course first.";
+      setErrorMessage(msg);
+      toast.error(msg);
+      return;
+    }
+
+    const trimmedPercentage = passingPercentage.trim();
+    const parsedPercentage = Number(trimmedPercentage);
+    if (
+      trimmedPercentage === "" ||
+      !Number.isInteger(parsedPercentage) ||
+      parsedPercentage < 0 ||
+      parsedPercentage > 100
+    ) {
+      const msg = "Passing percentage must be a whole number between 0 and 100.";
+      setErrorMessage(msg);
+      toast.error(msg);
       return;
     }
 
     setIsSubmitting(true);
     setErrorMessage(null);
 
+    const payload: CreateLevelFormValues = {
+      courseId: activeCourseId,
+      title: trimmedTitle,
+      description: description.trim(),
+      passingPercentage: parsedPercentage,
+    };
+
     try {
-      await onCreateLevel?.({
-        courseId: activeCourseId,
-        title: title.trim(),
-        description: description.trim(),
-        internalNotes: internalNotes.trim(),
+      const response = await createChapter(activeCourseId, {
+        title: payload.title,
+        description: payload.description || undefined,
+        passingPercentage: payload.passingPercentage,
       });
+
+      const createdChapter = response?.data;
+
+      if (onCreateLevel) {
+        await onCreateLevel({
+          ...payload,
+          createdChapter,
+        });
+      } else {
+        toggleModal("createLevelModal", {
+          courseId: activeCourseId,
+          submitted: true,
+          createdChapter,
+        });
+      }
+
+      toast.success(response?.message || "Level created successfully.");
       handleClose();
-    } catch {
-      setErrorMessage("Unable to create level. Please try again.");
+    } catch (error) {
+      const msg =
+        error instanceof Error && error.message
+          ? error.message
+          : "Unable to create level. Please try again.";
+      setErrorMessage(msg);
+      toast.error(msg);
     } finally {
       setIsSubmitting(false);
     }
@@ -144,18 +199,20 @@ const CreateLevelModal: React.FC<CreateLevelModalProps> = ({
               inputClassName="h-auto leading-relaxed px-3.5 py-2.5 text-xs text-[#27232F] placeholder:text-[#817B8D]/70"
             />
 
-            <CustomTextarea
-              id="create-level-internal-notes"
-              label="Internal notes"
-              rows={4}
-              value={internalNotes}
-              onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
-                setInternalNotes(e.target.value)
+            <CustomTextInput
+              id="create-level-passing-percentage"
+              label="Passing percentage"
+              type="number"
+              min={0}
+              max={100}
+              value={passingPercentage}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                setPassingPercentage(e.target.value)
               }
-              placeholder="Optional production notes for your content team..."
+              placeholder="0 - 100"
               labelClassName="mb-1 text-xs font-medium text-[#27232F]"
-              textareaClassName="rounded-[8px] border-[#D3CCDF] bg-white focus-within:border-[#4F3480]"
-              inputClassName="h-auto leading-relaxed px-3.5 py-2.5 text-xs text-[#27232F] placeholder:text-[#817B8D]/70"
+              inputClassName="rounded-[8px] border-[#D3CCDF] focus-within:border-[#4F3480] focus-within:ring-[#4F3480] [&_input]:h-10 [&_input]:px-3.5 [&_input]:text-xs"
+              placeholderColor="placeholder:text-[#817B8D]/70"
             />
 
             {errorMessage && (

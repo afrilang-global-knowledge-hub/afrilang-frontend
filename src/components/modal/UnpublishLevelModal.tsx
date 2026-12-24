@@ -2,17 +2,31 @@
 
 import React, { useState } from "react";
 import { FiUpload } from "react-icons/fi";
+import { toast } from "sonner";
 import { useSettingModal } from "../../../contexts/modal-setting";
+import { updateChapter, type ChapterRecord } from "../../../api/levelsUnits";
 import { cn } from "../../../lib/cn";
 
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export interface UnpublishLevelModalResult {
+  levelId: string;
+  status: "DRAFT";
+  updatedChapter?: ChapterRecord;
+}
+
 export interface UnpublishLevelModalProps {
-  onConfirmUnpublish?: (levelId: string) => Promise<void> | void;
+  onConfirmUnpublish?: (
+    levelId: string,
+    result?: UnpublishLevelModalResult,
+  ) => Promise<void> | void;
 }
 
 const UnpublishLevelModal: React.FC<UnpublishLevelModalProps> = ({
   onConfirmUnpublish,
 }) => {
-  const { modals, modalData, closeModal } = useSettingModal();
+  const { modals, modalData, closeModal, toggleModal } = useSettingModal();
   const isOpen = Boolean(modals.unpublishLevelModal);
 
   const modalPayload = modalData.unpublishLevelModal as
@@ -31,13 +45,45 @@ const UnpublishLevelModal: React.FC<UnpublishLevelModalProps> = ({
   };
 
   const handleConfirm = async () => {
+    if (!activeLevelId || !UUID_REGEX.test(activeLevelId)) {
+      const msg = "Missing or invalid level ID from server.";
+      setErrorMessage(msg);
+      toast.error(msg);
+      return;
+    }
+
     setIsSubmitting(true);
     setErrorMessage(null);
     try {
-      await onConfirmUnpublish?.(activeLevelId);
+      const response = await updateChapter(activeLevelId, {
+        status: "DRAFT",
+      });
+      const updatedChapter = response?.data;
+      const result: UnpublishLevelModalResult = {
+        levelId: activeLevelId,
+        status: "DRAFT",
+        updatedChapter,
+      };
+
+      if (onConfirmUnpublish) {
+        await onConfirmUnpublish(activeLevelId, result);
+      } else {
+        toggleModal("unpublishLevelModal", {
+          level: modalPayload?.level,
+          submitted: true,
+          updatedChapter,
+        });
+      }
+
+      toast.success(response?.message || "Level unpublished successfully.");
       handleClose();
-    } catch {
-      setErrorMessage("Unable to unpublish level. Please try again.");
+    } catch (error) {
+      const msg =
+        error instanceof Error && error.message
+          ? error.message
+          : "Unable to unpublish level. Please try again.";
+      setErrorMessage(msg);
+      toast.error(msg);
     } finally {
       setIsSubmitting(false);
     }

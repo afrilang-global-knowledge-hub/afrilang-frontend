@@ -1,10 +1,10 @@
 "use client";
 
 import React from "react";
-import { LevelBlockCard, LevelBlockData, LevelCardProps } from "./LevelTwo";
+import { LevelBlockCard, LevelBlockData, LevelCardProps } from "./LevelBlockCard";
 
 export const LEVEL_THREE_DEFAULT: LevelBlockData = {
-  id: "lvl-2",
+  id: "",
   orderLabel: "02",
   title: "Alphabet & Pronunciation",
   subtitle: "Learn Hausa sounds and writing patterns.",
@@ -13,27 +13,9 @@ export const LEVEL_THREE_DEFAULT: LevelBlockData = {
     title: "Cultural gem",
     quote: "“Ndewo” is more than hello.",
     added: false,
+    gemTitle: "“Ndewo” is more than hello.",
   },
-  units: [
-    {
-      id: "unit-2-1",
-      indexLabel: "2.1",
-      title: "Vowel Sounds",
-      mediaType: "Video",
-      durationMinutes: 6,
-      status: "Unpublished",
-      checklist: { whatYoullLearn: false, unitGuide: false, drill: false },
-    },
-    {
-      id: "unit-2-2",
-      indexLabel: "2.1",
-      title: "Consonants",
-      mediaType: "Audio",
-      durationMinutes: 9,
-      status: "Published",
-      checklist: { whatYoullLearn: false, unitGuide: false, drill: false },
-    },
-  ],
+  units: [],
 };
 
 const LevelThree: React.FC<

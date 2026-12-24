@@ -24,6 +24,10 @@ const PublishUnitModal = dynamic(() => import("@/components/modal/PublishUnitMod
 const PublishLevelModal = dynamic(() => import("@/components/modal/PublishLevelModal"));
 const DeleteUnitModal = dynamic(() => import("@/components/modal/DeleteUnitModal"));
 const DeleteLevelModal = dynamic(() => import("@/components/modal/DeleteLevelModal"));
+const AddUnitModal = dynamic(() => import("@/components/modal/AddUnitModal"));
+const LearningContentModal = dynamic(
+  () => import("@/components/modal/LearningContentModal"),
+);
 
 const ModalImport = () => {
   return (
@@ -49,6 +53,8 @@ const ModalImport = () => {
       <UnpublishLevelModal />
       <PublishLevelModal />
       <DeleteLevelModal />
+      <AddUnitModal />
+      <LearningContentModal />
     </div>
   );
 };
